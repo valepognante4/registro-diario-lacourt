@@ -781,9 +781,82 @@ th.num {
 }
 
 @media (max-width: 860px) {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .pagina,
+  .acceso-pagina,
+  .encabezado,
+  .panel,
+  .metrica,
+  .acceso-tarjeta,
+  .modal,
+  .confirmacion,
+  .lista-movil,
+  .movil-item,
+  .metricas,
+  .cuerpo,
+  .fila-doble,
+  .tipos,
+  .formulario,
+  .campo,
+  .tabla-cabeza,
+  .movil-top,
+  .acciones-fila {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .pagina {
-    width: min(100% - 24px, 1360px);
-    padding-top: 16px;
+    width: 100%;
+    padding: 16px 12px 48px;
+  }
+
+  .metricas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .fila-doble {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  }
+
+  .tipos {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .campo input,
+  .campo select,
+  .buscar,
+  .buscar input,
+  .logo,
+  .acceso-logo {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .campo select {
+    width: 0;
+    min-width: 100%;
+  }
+
+  .tabla-contenedor {
+    max-width: 100%;
+    margin-right: 0;
+    margin-left: 0;
+    overflow-x: auto;
+  }
+
+  .movil-top {
+    flex-wrap: wrap;
+  }
+
+  .movil-item p {
+    overflow-wrap: anywhere;
   }
 
   .encabezado {
@@ -904,8 +977,11 @@ th.num {
 
 @media (max-width: 430px) {
   .pagina {
-    width: min(100% - 28px, 1360px);
+    width: 100%;
+    max-width: 100%;
     padding-top: 14px;
+    padding-right: 14px;
+    padding-left: 14px;
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -1029,7 +1105,10 @@ th.num {
     bottom: 0;
     z-index: 15;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+    grid-template-columns: 44px minmax(0, 1fr) 44px minmax(0, auto);
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
     align-items: center;
     justify-items: center;
     gap: 2px;
@@ -1136,7 +1215,7 @@ th.num {
   }
 
   .metricas {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
     margin-bottom: 16px;
   }
@@ -1189,8 +1268,13 @@ th.num {
   }
 
   .fila-doble {
-    grid-template-columns: 1.25fr 0.75fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     gap: 10px;
+  }
+
+  .menu-panel {
+    box-sizing: border-box;
+    max-width: calc(100vw - 28px);
   }
 
   .campo input,
