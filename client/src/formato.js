@@ -80,6 +80,15 @@ export function formatFechaNav(iso) {
   return `${dia} de ${mesTitulo}, ${anio}`;
 }
 
+export function formatFechaNavCorta(iso) {
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  const nombre = new Intl.DateTimeFormat("es-AR", { month: "short" })
+    .format(new Date(anio, mes - 1, dia))
+    .replace(".", "")
+    .toLowerCase();
+  return `${dia} ${nombre} ${anio}`;
+}
+
 export function desplazarFecha(iso, dias) {
   const [anio, mes, dia] = iso.split("-").map(Number);
   const fecha = new Date(anio, mes - 1, dia);

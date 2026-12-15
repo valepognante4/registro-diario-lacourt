@@ -155,6 +155,10 @@ button:disabled {
   font-weight: 500;
 }
 
+.fecha-corta {
+  display: none;
+}
+
 .fecha-pill input {
   position: absolute;
   inset: 0;
@@ -761,14 +765,14 @@ th.num {
     flex-direction: column;
   }
 
-  .boton-ver-dia,
-  .boton-volver {
+  .boton-ver-dia {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: 100%;
     min-height: 46px;
+    margin: 0 0 14px;
     border-radius: 10px;
     border: 1px solid var(--line-strong);
     background: var(--inset);
@@ -777,15 +781,46 @@ th.num {
     font-weight: 500;
   }
 
-  .boton-ver-dia {
-    margin: 0 0 14px;
+  .boton-volver {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: fit-content;
+    height: 32px;
+    min-height: 32px;
+    margin: 0 0 12px;
+    padding: 0 12px 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--inset);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
   }
 
-  .boton-volver {
-    justify-content: flex-start;
-    margin: 0 0 16px;
-    padding: 0 14px;
-    background: transparent;
+  .boton-volver .icono {
+    width: 14px;
+    height: 14px;
+  }
+
+  .boton-volver:hover {
+    color: var(--text);
+    border-color: rgba(232, 234, 237, 0.32);
+    background: #1b212b;
+  }
+
+  .boton-volver:active {
+    color: var(--text);
+    background: #0c1016;
+    border-color: rgba(232, 234, 237, 0.42);
+  }
+
+  .boton-volver:focus-visible {
+    outline: none;
+    color: var(--text);
+    border-color: rgba(232, 234, 237, 0.55);
   }
 
   .panel-movimientos {
@@ -826,7 +861,7 @@ th.num {
   .pagina {
     width: min(100% - 28px, 1360px);
     padding-top: 14px;
-    padding-bottom: 36px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 
   .encabezado {
@@ -847,31 +882,48 @@ th.num {
   }
 
   .nav-fecha {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) 42px 62px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
     align-items: center;
-    gap: 0;
-    padding: 4px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--inset);
+    justify-items: center;
+    gap: 2px;
+    width: auto;
+    margin: 0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid rgba(232, 234, 237, 0.14);
+    border-radius: 0;
+    background: #12161e;
+    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.4);
   }
 
   .fecha-pill {
     min-width: 0;
-    width: 100%;
-    height: 40px;
+    width: auto;
+    max-width: 100%;
+    height: 44px;
     justify-content: center;
     gap: 0;
-    padding: 0 8px;
+    padding: 0 10px;
     border: 0;
-    border-radius: 0;
+    border-radius: 12px;
     background: transparent;
     box-shadow: none;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 500;
+    letter-spacing: -0.02em;
     overflow: hidden;
     white-space: nowrap;
+  }
+
+  .fecha-pill:hover,
+  .fecha-pill:focus-within {
+    background: rgba(232, 234, 237, 0.05);
   }
 
   .fecha-pill .icono {
@@ -879,28 +931,63 @@ th.num {
   }
 
   .nav-fecha .boton-nav,
-  .nav-fecha .boton-linea {
-    height: 40px;
-    min-height: 40px;
+  .nav-fecha > .boton-linea {
     border: 0;
     box-shadow: none;
+    background: transparent;
   }
 
   .nav-fecha .boton-nav {
-    width: 42px;
-    border-radius: 8px;
-    background: transparent;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    color: var(--muted);
+  }
+
+  .nav-fecha .boton-nav:hover:not(:disabled),
+  .nav-fecha .boton-nav:focus-visible {
+    border-color: transparent;
+    background: rgba(232, 234, 237, 0.06);
     color: var(--text);
   }
 
-  .nav-fecha .boton-linea {
-    width: 100%;
-    margin-left: 4px;
-    padding: 0;
-    border-radius: 8px;
-    background: var(--panel);
-    border: 1px solid var(--line-strong);
+  .nav-fecha .boton-nav:active:not(:disabled) {
+    background: rgba(232, 234, 237, 0.1);
+  }
+
+  .nav-fecha > .boton-linea {
+    width: auto;
+    height: 32px;
+    min-height: 32px;
+    margin: 0 0 0 8px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: var(--faint);
     font-size: 13px;
+    font-weight: 500;
+  }
+
+  .nav-fecha > .boton-linea:disabled {
+    opacity: 1;
+  }
+
+  .nav-fecha > .boton-linea:not(:disabled) {
+    color: var(--text);
+    border-color: var(--line-strong);
+    background: var(--inset);
+  }
+
+  .nav-fecha > .boton-linea:not(:disabled):hover,
+  .nav-fecha > .boton-linea:not(:disabled):focus-visible {
+    border-color: rgba(232, 234, 237, 0.36);
+    background: #1b212b;
+    color: var(--text);
+  }
+
+  .nav-fecha > .boton-linea:not(:disabled):active {
+    background: #0c1016;
   }
 
   .acciones {
@@ -1058,5 +1145,15 @@ th.num {
   .confirmacion-acciones > button {
     flex: 1 1 120px;
     min-height: 44px;
+  }
+}
+
+@media (max-width: 393px) {
+  .fecha-pill .fecha-larga {
+    display: none;
+  }
+
+  .fecha-pill .fecha-corta {
+    display: inline;
   }
 }

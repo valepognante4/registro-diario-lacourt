@@ -11,6 +11,7 @@ import {
   fechaHoy,
   formatFechaCorta,
   formatFechaNav,
+  formatFechaNavCorta,
   avisoTopeMonto,
   filtrarMonto,
   filtrarTexto,
@@ -434,7 +435,8 @@ export default function App() {
               <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M2.5 6.5h11M5.5 2.5v2M10.5 2.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </Icono>
-            {formatFechaNav(fecha)}
+            <span className="fecha-larga">{formatFechaNav(fecha)}</span>
+            <span className="fecha-corta">{formatFechaNavCorta(fecha)}</span>
             <input
               type="date"
               value={fecha}
