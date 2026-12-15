@@ -483,6 +483,11 @@ button:disabled {
   gap: 12px;
 }
 
+.boton-ver-dia,
+.boton-volver {
+  display: none;
+}
+
 .buscar {
   position: relative;
   width: min(280px, 100%);
@@ -755,6 +760,51 @@ th.num {
   .tabla-cabeza {
     flex-direction: column;
   }
+
+  .boton-ver-dia,
+  .boton-volver {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--inset);
+    color: var(--text);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  .boton-ver-dia {
+    margin: 0 0 14px;
+  }
+
+  .boton-volver {
+    justify-content: flex-start;
+    margin: 0 0 16px;
+    padding: 0 14px;
+    background: transparent;
+  }
+
+  .panel-movimientos {
+    display: none;
+  }
+
+  .vista-movimientos .panel-movimientos {
+    display: block;
+  }
+
+  .vista-movimientos .metricas,
+  .vista-movimientos .panel-alta,
+  .vista-movimientos .boton-ver-dia {
+    display: none;
+  }
+
+  .vista-movimientos .cuerpo {
+    display: block;
+  }
 }
 
 @media (max-width: 640px) {
@@ -798,8 +848,13 @@ th.num {
 
   .nav-fecha {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 40px auto;
-    gap: 6px;
+    grid-template-columns: 42px minmax(0, 1fr) 42px 62px;
+    align-items: center;
+    gap: 0;
+    padding: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--inset);
   }
 
   .fecha-pill {
@@ -809,7 +864,12 @@ th.num {
     justify-content: center;
     gap: 0;
     padding: 0 8px;
-    font-size: 12.5px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 500;
     overflow: hidden;
     white-space: nowrap;
   }
@@ -820,17 +880,27 @@ th.num {
 
   .nav-fecha .boton-nav,
   .nav-fecha .boton-linea {
-    width: auto;
     height: 40px;
     min-height: 40px;
+    border: 0;
+    box-shadow: none;
   }
 
   .nav-fecha .boton-nav {
-    width: 40px;
+    width: 42px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
   }
 
   .nav-fecha .boton-linea {
-    padding: 0 12px;
+    width: 100%;
+    margin-left: 4px;
+    padding: 0;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line-strong);
+    font-size: 13px;
   }
 
   .acciones {

@@ -90,6 +90,7 @@ export default function App() {
   const [errorEdicion, setErrorEdicion] = useState("");
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [confirmacion, setConfirmacion] = useState(null);
+  const [verMovimientos, setVerMovimientos] = useState(false);
   const confirmacionRef = useRef(null);
 
   useEffect(() => {
@@ -402,7 +403,7 @@ export default function App() {
   }
 
   return (
-    <div className="pagina">
+    <div className={verMovimientos ? "pagina vista-movimientos" : "pagina"}>
       <header className="encabezado">
         <div className="marca">
           <img className="logo" src={logo} alt="Lacourt Automotores" />
@@ -514,8 +515,19 @@ export default function App() {
         </article>
       </section>
 
+      <button
+        type="button"
+        className="boton-ver-dia"
+        onClick={() => {
+          setVerMovimientos(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      >
+        Ver los movimientos del día ({movimientos.length})
+      </button>
+
       <div className="cuerpo">
-        <section className="panel">
+        <section className="panel panel-alta">
           <h2>Nuevo movimiento</h2>
           <p className="panel-ayuda">
             {problemaFechaForm
@@ -674,7 +686,20 @@ export default function App() {
           </form>
         </section>
 
-        <section className="panel">
+        <section className="panel panel-movimientos">
+          <button
+            type="button"
+            className="boton-volver"
+            onClick={() => {
+              setVerMovimientos(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            <Icono>
+              <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Icono>
+            Volver
+          </button>
           <div className="tabla-cabeza">
             <div>
               <h2>Movimientos del día</h2>
