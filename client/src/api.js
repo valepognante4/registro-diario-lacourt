@@ -1,12 +1,20 @@
 const API = "";
 
+let tokenSesion = "";
 let alPerderSesion = () => {};
 
 export function alCerrarSesion(aviso) {
   alPerderSesion = aviso;
 }
 
-async function request(path, { method = "GET", body, signal } = {}) {
+function encabezados(body, token = tokenSesion) {
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function request(path, { method = "GET", body, signal, token } = {}) {
   let response;
   try {
     response = await fetch(`${API}${path}`, {
@@ -14,7 +22,7 @@ async function request(path, { method = "GET", body, signal } = {}) {
       signal,
       credentials: "same-origin",
       cache: "no-store",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers: encabezados(body, token === undefined ? tokenSesion : token),
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (error) {
@@ -30,22 +38,22 @@ async function request(path, { method = "GET", body, signal } = {}) {
   return data;
 }
 
-export async function obtenerSesion(signal) {
-  try {
-    await request("/api/sesion", { signal });
-    return true;
-  } catch (error) {
-    if (error.name === "AbortError") throw error;
-    return false;
-  }
+export async function obtenerSesion() {
+  return Boolean(tokenSesion);
 }
 
-export function ingresar(clave) {
-  return request("/api/sesion", { method: "POST", body: { clave } });
+export async function ingresar(clave) {
+  const data = await request("/api/sesion", { method: "POST", body: { clave } });
+  tokenSesion = data.token || "";
+  if (!tokenSesion) throw new Error("No se pudo abrir la sesión.");
+  return data;
 }
 
-export function cerrarSesion() {
-  return request("/api/sesion", { method: "DELETE" });
+export async function cerrarSesion() {
+  const token = tokenSesion;
+  tokenSesion = "";
+  if (!token) return;
+  await request("/api/sesion", { method: "DELETE", token });
 }
 
 export function obtenerCatalogo(signal) {

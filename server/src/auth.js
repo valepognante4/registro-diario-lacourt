@@ -84,12 +84,9 @@ function claveValida(ingresada) {
 }
 
 export function tokenDe(req) {
-  const bruto = req.headers.cookie ?? "";
-  for (const parte of bruto.split(";")) {
-    const [nombre, ...resto] = parte.trim().split("=");
-    if (nombre === COOKIE) return resto.join("=");
-  }
-  return "";
+  const encabezado = String(req.headers.authorization ?? "");
+  if (!encabezado.startsWith("Bearer ")) return "";
+  return encabezado.slice(7).trim();
 }
 
 export function tieneSesion(req) {
@@ -131,11 +128,6 @@ export function intentarIngreso(req, clave) {
 
 export function cerrarToken(token) {
   if (token) sesiones.delete(token);
-}
-
-export function cookieSesion(token) {
-  const maxAge = Math.floor(SESION_MS / 1000);
-  return `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
 }
 
 export function cookieCerrada() {

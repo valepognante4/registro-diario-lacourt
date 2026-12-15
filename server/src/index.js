@@ -2,7 +2,6 @@ import http from "node:http";
 import {
   cargarEntorno,
   cookieCerrada,
-  cookieSesion,
   cerrarToken,
   exigirClaveConfigurada,
   intentarIngreso,
@@ -111,7 +110,7 @@ const server = http.createServer(async (req, res) => {
       const cuerpo = await readJson(req);
       const resultado = intentarIngreso(req, cuerpo.clave);
       if (resultado.status === 200) {
-        send(res, req, 200, { ok: true }, { "Set-Cookie": cookieSesion(resultado.token) });
+        send(res, req, 200, { ok: true, token: resultado.token }, { "Set-Cookie": cookieCerrada() });
         return;
       }
       send(res, req, resultado.status, { error: resultado.error });
