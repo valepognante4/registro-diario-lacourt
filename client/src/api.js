@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:3001";
+const API = "";
 
 async function request(path, { method = "GET", body, signal } = {}) {
   let response;
@@ -12,7 +12,7 @@ async function request(path, { method = "GET", body, signal } = {}) {
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("No hay conexión con la API en 127.0.0.1:3001.");
+    throw new Error("No hay conexión con el servidor de la caja.");
   }
 
   const data = await response.json().catch(() => ({}));

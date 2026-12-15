@@ -771,3 +771,116 @@ th.num {
     height: 46px;
   }
 }
+
+@media (max-width: 430px) {
+  .pagina {
+    width: min(100% - 20px, 1360px);
+    padding-top: 12px;
+    padding-bottom: 32px;
+  }
+
+  .encabezado,
+  .nav-fecha,
+  .acciones,
+  .aviso-fecha,
+  .modal-acciones,
+  .confirmacion-acciones,
+  .movil-top {
+    flex-wrap: wrap;
+  }
+
+  .nav-fecha,
+  .acciones {
+    width: 100%;
+  }
+
+  .nav-fecha {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .nav-fecha .boton-linea,
+  .acciones .boton-linea {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .acciones .boton-linea {
+    grid-column: auto;
+  }
+
+  .fecha-pill {
+    min-width: 0;
+    width: 100%;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .boton-nav,
+  .boton-linea,
+  .fecha-pill,
+  .campo input,
+  .campo select,
+  .buscar input,
+  .boton-registrar,
+  .etiqueta,
+  .boton-icono,
+  .lista-movil .boton-texto {
+    min-height: 44px;
+  }
+
+  .boton-nav,
+  .boton-icono {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lista-movil .boton-texto {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .lista-movil .acciones-fila {
+    margin-top: 8px;
+  }
+
+  .metricas {
+    gap: 8px;
+  }
+
+  .metrica,
+  .panel {
+    min-width: 0;
+  }
+
+  .metrica {
+    padding: 12px;
+  }
+
+  .metrica-monto {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .modal-fondo {
+    padding: 10px;
+    align-items: stretch;
+  }
+
+  .modal,
+  .confirmacion {
+    width: 100%;
+    max-height: calc(100dvh - 20px);
+  }
+
+  .modal-acciones > button,
+  .confirmacion-acciones > button {
+    flex: 1 1 120px;
+    min-height: 44px;
+  }
+}
