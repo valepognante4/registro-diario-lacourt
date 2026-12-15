@@ -5,5 +5,5 @@ try {
   console.log(`Respaldo creado: ${respaldo.nombre}`);
   console.log("Quedó en la carpeta backups, junto a la base de la caja.");
 } finally {
-  cerrarBase();
+  await cerrarBase();
 }

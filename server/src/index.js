@@ -18,6 +18,8 @@ import {
   crearMovimiento,
   eliminarMovimiento,
   listarMovimientos,
+  origenBase,
+  prepararBase,
   respaldarBase,
   rutaBase,
 } from "./db.js";
@@ -211,7 +213,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && path === "/api/movimientos") {
       const rango = parseRango(url.searchParams);
-      const movimientos = listarMovimientos(rango.desde, rango.hasta);
+      const movimientos = await listarMovimientos(rango.desde, rango.hasta);
       send(res, req, 200, {
         desde: rango.desde,
         hasta: rango.hasta,
@@ -222,7 +224,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && path === "/api/movimientos") {
-      const movimiento = crearMovimiento(normalizarMovimiento(await readJson(req)));
+      const movimiento = await crearMovimiento(normalizarMovimiento(await readJson(req)));
       send(res, req, 201, movimiento);
       return;
     }
@@ -232,14 +234,14 @@ const server = http.createServer(async (req, res) => {
       const id = Number(idMatch[1]);
 
       if (req.method === "PUT") {
-        const movimiento = actualizarMovimiento(id, normalizarMovimiento(await readJson(req)));
+        const movimiento = await actualizarMovimiento(id, normalizarMovimiento(await readJson(req)));
         if (!movimiento) throw new HttpError(404, "Movimiento no encontrado");
         send(res, req, 200, movimiento);
         return;
       }
 
       if (req.method === "DELETE") {
-        if (!eliminarMovimiento(id)) throw new HttpError(404, "Movimiento no encontrado");
+        if (!(await eliminarMovimiento(id))) throw new HttpError(404, "Movimiento no encontrado");
         send(res, req, 200, { ok: true, id });
         return;
       }
@@ -259,9 +261,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-function apagar() {
+async function apagar() {
   server.close();
-  cerrarBase();
+  await cerrarBase();
   process.exit(0);
 }
 
@@ -274,14 +276,15 @@ server.on("error", (error) => {
   } else {
     console.error(error);
   }
-  cerrarBase();
-  process.exit(1);
+  cerrarBase().finally(() => process.exit(1));
 });
+
+await prepararBase();
 
 server.listen(PORT, HOST, () => {
   console.log("Registro diario Lacourt");
   console.log(`API en http://${HOST}:${PORT}`);
-  console.log(`Base SQLite: ${rutaBase}`);
+  console.log(origenBase === "turso" ? `Base Turso: ${rutaBase}` : `Base SQLite: ${rutaBase}`);
   respaldarBase({ diario: true })
     .then((respaldo) => {
       if (respaldo.creado) console.log(`Respaldo del día listo: ${respaldo.nombre}`);

@@ -13,5 +13,8 @@
     "build": "npm install --prefix client && npm run build --prefix client",
     "start": "node --disable-warning=ExperimentalWarning server/src/index.js",
     "respaldo": "node --disable-warning=ExperimentalWarning scripts/respaldo.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
   }
 }
