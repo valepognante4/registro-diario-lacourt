@@ -2,9 +2,11 @@ import http from "node:http";
 import { CATEGORIAS, MEDIOS_PAGO, TIPOS } from "./constants.js";
 import {
   actualizarMovimiento,
+  cerrarBase,
   crearMovimiento,
   eliminarMovimiento,
   listarMovimientos,
+  respaldarBase,
   rutaBase,
 } from "./db.js";
 import { HttpError, normalizarMovimiento, parseRango, resumir } from "./validate.js";
@@ -142,12 +144,22 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function apagar() {
+  server.close();
+  cerrarBase();
+  process.exit(0);
+}
+
+process.on("SIGINT", apagar);
+process.on("SIGTERM", apagar);
+
 server.on("error", (error) => {
   if (error.code === "EADDRINUSE") {
     console.error(`El puerto ${PORT} ya está en uso.`);
   } else {
     console.error(error);
   }
+  cerrarBase();
   process.exit(1);
 });
 
@@ -155,4 +167,11 @@ server.listen(PORT, HOST, () => {
   console.log("Registro diario Lacourt");
   console.log(`API en http://${HOST}:${PORT}`);
   console.log(`Base SQLite: ${rutaBase}`);
+  respaldarBase({ diario: true })
+    .then((respaldo) => {
+      if (respaldo.creado) console.log(`Respaldo del día listo: ${respaldo.nombre}`);
+    })
+    .catch(() => {
+      console.error("No se pudo crear el respaldo del día. La caja sigue guardando en la base principal.");
+    });
 });

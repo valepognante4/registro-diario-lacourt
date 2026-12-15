@@ -488,7 +488,8 @@ button:disabled {
 }
 
 .boton-ver-dia,
-.boton-volver {
+.boton-volver,
+.menu-movil {
   display: none;
 }
 
@@ -865,11 +866,90 @@ th.num {
   }
 
   .encabezado {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
     padding-bottom: 14px;
     margin-bottom: 16px;
+  }
+
+  .menu-movil {
+    position: relative;
+    z-index: 17;
+    display: block;
+  }
+
+  .menu-hamburguesa {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--inset);
+    color: var(--text);
+    box-shadow: none;
+  }
+
+  .menu-hamburguesa:hover,
+  .menu-hamburguesa.abierto,
+  .menu-hamburguesa:focus-visible {
+    border-color: rgba(232, 234, 237, 0.32);
+    background: #1b212b;
+    color: var(--text);
+  }
+
+  .menu-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+  }
+
+  .menu-panel {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 196px;
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: #151a22;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .menu-panel button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-size: 14.5px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .menu-panel button + button {
+    margin-top: 4px;
+  }
+
+  .menu-panel button:hover:not(:disabled),
+  .menu-panel button:focus-visible {
+    background: rgba(232, 234, 237, 0.06);
+    color: var(--text);
   }
 
   .logo {
@@ -991,17 +1071,7 @@ th.num {
   }
 
   .acciones {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-
-  .acciones .boton-linea {
-    width: 100%;
-    height: 40px;
-    min-height: 40px;
-    padding: 0 8px;
-    font-size: 13px;
+    display: none;
   }
 
   .metricas {
@@ -1145,6 +1215,67 @@ th.num {
   .confirmacion-acciones > button {
     flex: 1 1 120px;
     min-height: 44px;
+  }
+
+  .confirmacion-fondo {
+    align-items: center;
+    justify-items: center;
+    padding: 24px 18px;
+    background: rgba(5, 7, 11, 0.66);
+  }
+
+  .confirmacion {
+    width: min(320px, 100%);
+    height: auto;
+    max-height: none;
+    align-self: center;
+    justify-self: center;
+    padding: 18px 16px 16px;
+  }
+
+  .confirmacion-acciones {
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .confirmacion-acciones > button {
+    flex: 1 1 0;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .confirmacion .boton-linea {
+    background: #1c222c;
+    border: 1px solid rgba(232, 234, 237, 0.28);
+    color: var(--text);
+    font-weight: 500;
+    opacity: 1;
+  }
+
+  .confirmacion .boton-linea:hover,
+  .confirmacion .boton-linea:focus-visible,
+  .confirmacion .boton-linea:active {
+    background: #262d38;
+    border-color: rgba(232, 234, 237, 0.4);
+    color: #fff;
+  }
+
+  .confirmacion .boton-peligro {
+    background: #c4524c;
+    color: #fff;
+    border: 0;
+    font-weight: 600;
+    opacity: 1;
+  }
+
+  .confirmacion .boton-peligro:hover:not(:disabled),
+  .confirmacion .boton-peligro:focus-visible,
+  .confirmacion .boton-peligro:active {
+    background: #a8433e;
+    color: #fff;
   }
 }
 

@@ -92,6 +92,7 @@ export default function App() {
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [confirmacion, setConfirmacion] = useState(null);
   const [verMovimientos, setVerMovimientos] = useState(false);
+  const [menuAcciones, setMenuAcciones] = useState(false);
   const confirmacionRef = useRef(null);
 
   useEffect(() => {
@@ -147,6 +148,15 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [confirmacion]);
+
+  useEffect(() => {
+    if (!menuAcciones) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape") setMenuAcciones(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuAcciones]);
 
   async function recargar() {
     const data = await obtenerDia(fecha);
@@ -413,6 +423,60 @@ export default function App() {
             <br />
             de caja
           </p>
+        </div>
+
+        <div className="menu-movil">
+          <button
+            type="button"
+            className={menuAcciones ? "menu-hamburguesa abierto" : "menu-hamburguesa"}
+            aria-label={menuAcciones ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menuAcciones}
+            aria-controls="menu-exportar"
+            onClick={() => setMenuAcciones((abierto) => !abierto)}
+          >
+            <Icono>
+              {menuAcciones ? (
+                <path d="M4 4 12 12M12 4 4 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              ) : (
+                <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              )}
+            </Icono>
+          </button>
+          {menuAcciones ? (
+            <>
+              <button type="button" className="menu-fondo" aria-label="Cerrar menú" onClick={() => setMenuAcciones(false)} />
+              <div id="menu-exportar" className="menu-panel" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    exportarCsv(fecha, movimientos);
+                    setMenuAcciones(false);
+                  }}
+                  disabled={movimientos.length === 0}
+                >
+                  <Icono>
+                    <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </Icono>
+                  Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    exportarExcel(fecha, movimientos);
+                    setMenuAcciones(false);
+                  }}
+                  disabled={movimientos.length === 0}
+                >
+                  <Icono>
+                    <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </Icono>
+                  Exportar Excel
+                </button>
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div className="nav-fecha">
