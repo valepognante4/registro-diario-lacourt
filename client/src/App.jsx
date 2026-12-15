@@ -1,0 +1,551 @@
+import { useEffect, useMemo, useState } from "react";
+import logo from "./assets/lacourt-logo.png";
+import { crearMovimiento, eliminarMovimiento, obtenerCatalogo, obtenerDia } from "./api.js";
+import { exportarCsv, exportarExcel } from "./exportar.js";
+import {
+  CATEGORIAS,
+  MEDIOS_PAGO,
+  desplazarFecha,
+  fechaHoy,
+  formatFechaCorta,
+  formatFechaNav,
+  formatMonto,
+  formatPesos,
+  horaAhora,
+  parseMonto,
+} from "./formato.js";
+
+const RESUMEN_VACIO = {
+  totalEntradas: 0,
+  totalSalidas: 0,
+  balanceNeto: 0,
+  cantidad: 0,
+};
+
+const FILTROS = [
+  { id: "venta", etiqueta: "Venta de auto", coincide: (categoria) => categoria === "Venta de auto" },
+  { id: "transferencia", etiqueta: "Transferencia de auto", coincide: (categoria) => categoria === "Transferencia de auto" },
+  { id: "taller", etiqueta: "Taller", coincide: (categoria) => categoria.toLowerCase().includes("taller") },
+];
+
+function formularioInicial() {
+  return {
+    tipo: "ENTRADA",
+    categoria: CATEGORIAS[0],
+    detalle: "",
+    cliente_vehiculo: "",
+    medio_pago: MEDIOS_PAGO[0],
+    monto: "",
+    hora: horaAhora(),
+  };
+}
+
+function Icono({ children }) {
+  return (
+    <svg className="icono" viewBox="0 0 16 16" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+function cantidadTexto(cantidad, uno, varios) {
+  return `${cantidad} ${cantidad === 1 ? uno : varios}`;
+}
+
+export default function App() {
+  const hoy = fechaHoy();
+  const [fecha, setFecha] = useState(hoy);
+  const [categorias, setCategorias] = useState(CATEGORIAS);
+  const [mediosPago, setMediosPago] = useState(MEDIOS_PAGO);
+  const [dia, setDia] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [errorCarga, setErrorCarga] = useState("");
+  const [form, setForm] = useState(formularioInicial);
+  const [errorForm, setErrorForm] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    obtenerCatalogo(controller.signal)
+      .then((catalogo) => {
+        if (catalogo.categorias?.length) setCategorias(catalogo.categorias);
+        if (catalogo.mediosPago?.length) setMediosPago(catalogo.mediosPago);
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setCargando(true);
+    setErrorCarga("");
+    setDia(null);
+    obtenerDia(fecha, controller.signal)
+      .then((data) => {
+        setDia(data);
+        setCargando(false);
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        setDia(null);
+        setErrorCarga(error.message);
+        setCargando(false);
+      });
+    return () => controller.abort();
+  }, [fecha]);
+
+  async function recargar() {
+    const data = await obtenerDia(fecha);
+    setDia(data);
+    setErrorCarga("");
+  }
+
+  function actualizarCampo(campo, valor) {
+    setForm((actual) => ({ ...actual, [campo]: valor }));
+  }
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    const monto = parseMonto(form.monto);
+    if (!form.categoria || !form.medio_pago) {
+      setErrorForm("Completá categoría y medio de pago.");
+      return;
+    }
+    if (monto == null) {
+      setErrorForm("Ingresá el monto como número, sin el signo $.");
+      return;
+    }
+    if (!form.hora) {
+      setErrorForm("Indicá la hora del movimiento.");
+      return;
+    }
+
+    setGuardando(true);
+    setErrorForm("");
+    try {
+      await crearMovimiento({
+        fecha,
+        hora: form.hora,
+        tipo: form.tipo,
+        categoria: form.categoria,
+        detalle: form.detalle,
+        cliente_vehiculo: form.cliente_vehiculo,
+        medio_pago: form.medio_pago,
+        monto,
+      });
+      setForm((actual) => ({
+        ...actual,
+        detalle: "",
+        cliente_vehiculo: "",
+        monto: "",
+        hora: horaAhora(),
+      }));
+      await recargar();
+    } catch (error) {
+      setErrorForm(error.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function quitar(id) {
+    if (!window.confirm("¿Eliminar este movimiento del día?")) return;
+    setEliminandoId(id);
+    setErrorCarga("");
+    try {
+      await eliminarMovimiento(id);
+      await recargar();
+    } catch (error) {
+      setErrorCarga(error.message);
+    } finally {
+      setEliminandoId(null);
+    }
+  }
+
+  const resumen = dia?.resumen ?? RESUMEN_VACIO;
+  const movimientos = dia?.movimientos ?? [];
+  const cuando = fecha === hoy ? "hoy" : "en el día";
+
+  const filtrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+    const filtroActivo = FILTROS.find((item) => item.id === filtro);
+    return movimientos.filter((movimiento) => {
+      if (filtroActivo && !filtroActivo.coincide(movimiento.categoria)) return false;
+      if (!texto) return true;
+      const contenido = [movimiento.detalle, movimiento.cliente_vehiculo, movimiento.medio_pago, movimiento.categoria]
+        .join(" ")
+        .toLowerCase();
+      return contenido.includes(texto);
+    });
+  }, [movimientos, busqueda, filtro]);
+
+  const ingresos = movimientos.filter((movimiento) => movimiento.tipo === "ENTRADA").length;
+  const egresos = movimientos.filter((movimiento) => movimiento.tipo === "SALIDA").length;
+  const notaBalance =
+    resumen.balanceNeto > 0 ? "nota-positiva" : resumen.balanceNeto < 0 ? "nota-negativa" : "nota-neutra";
+  const textoBalance =
+    resumen.balanceNeto > 0
+      ? `+${formatPesos(resumen.balanceNeto)} positivo`
+      : resumen.balanceNeto < 0
+        ? `${formatPesos(resumen.balanceNeto)} negativo`
+        : "En cero";
+
+  const mensajeVacio = cargando
+    ? "Buscando movimientos…"
+    : movimientos.length === 0
+      ? fecha === hoy
+        ? "Sin movimientos registrados hoy."
+        : "Sin movimientos registrados en este día."
+      : "Ningún movimiento coincide con la búsqueda.";
+
+  function fila(movimiento) {
+    const entrada = movimiento.tipo === "ENTRADA";
+    return {
+      fecha: formatFechaCorta(movimiento.fecha),
+      monto: `${entrada ? "+" : "−"}${formatPesos(movimiento.monto)}`,
+      claseMonto: entrada ? "num monto-entrada" : "num monto-salida",
+    };
+  }
+
+  return (
+    <div className="pagina">
+      <header className="encabezado">
+        <div className="marca">
+          <img className="logo" src={logo} alt="Lacourt Automotores" />
+          <p className="marca-texto">
+            Registro diario
+            <br />
+            de caja
+          </p>
+        </div>
+
+        <div className="nav-fecha">
+          <button type="button" className="boton-nav" aria-label="Día anterior" onClick={() => setFecha(desplazarFecha(fecha, -1))}>
+            <Icono>
+              <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Icono>
+          </button>
+          <label className="fecha-pill">
+            <Icono>
+              <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M2.5 6.5h11M5.5 2.5v2M10.5 2.5v2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </Icono>
+            {formatFechaNav(fecha)}
+            <input
+              type="date"
+              value={fecha}
+              max="9999-12-31"
+              aria-label="Elegir fecha"
+              onChange={(event) => {
+                if (event.target.value) setFecha(event.target.value);
+              }}
+            />
+          </label>
+          <button type="button" className="boton-nav" aria-label="Día siguiente" onClick={() => setFecha(desplazarFecha(fecha, 1))}>
+            <Icono>
+              <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Icono>
+          </button>
+          <button type="button" className="boton-linea" onClick={() => setFecha(hoy)} disabled={fecha === hoy}>
+            Hoy
+          </button>
+        </div>
+
+        <div className="acciones">
+          <button type="button" className="boton-linea" onClick={() => exportarCsv(fecha, movimientos)} disabled={movimientos.length === 0}>
+            <Icono>
+              <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Icono>
+            Exportar CSV
+          </button>
+          <button type="button" className="boton-linea" onClick={() => exportarExcel(fecha, movimientos)} disabled={movimientos.length === 0}>
+            <Icono>
+              <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </Icono>
+            Exportar Excel
+          </button>
+          <div className="usuario">
+            <span className="avatar">VP</span>
+            Valentina P.
+          </div>
+        </div>
+      </header>
+
+      {errorCarga ? (
+        <p className="aviso" role="alert">
+          {errorCarga}
+        </p>
+      ) : null}
+
+      <section className="metricas" aria-label="Totales del día">
+        <article className="metrica">
+          <p className="metrica-etiqueta">Entradas</p>
+          <p className={resumen.totalEntradas > 0 ? "metrica-monto monto-entrada" : "metrica-monto"}>
+            {cargando && !dia ? "…" : formatPesos(resumen.totalEntradas)}
+          </p>
+          <p className="metrica-nota">{cargando && !dia ? "Calculando" : `+${cantidadTexto(ingresos, "ingreso", "ingresos")} ${cuando}`}</p>
+        </article>
+        <article className="metrica">
+          <p className="metrica-etiqueta">Salidas</p>
+          <p className={resumen.totalSalidas > 0 ? "metrica-monto monto-salida" : "metrica-monto"}>
+            {cargando && !dia ? "…" : formatPesos(resumen.totalSalidas)}
+          </p>
+          <p className="metrica-nota">{cargando && !dia ? "Calculando" : cantidadTexto(egresos, "egreso", "egresos") + ` ${cuando}`}</p>
+        </article>
+        <article className="metrica">
+          <p className="metrica-etiqueta">Balance</p>
+          <p className="metrica-monto">{cargando && !dia ? "…" : formatPesos(resumen.balanceNeto)}</p>
+          <p className={notaBalance}>{cargando && !dia ? "Calculando" : textoBalance}</p>
+        </article>
+        <article className="metrica">
+          <p className="metrica-etiqueta">Operaciones</p>
+          <p className="metrica-monto">{cargando && !dia ? "…" : resumen.cantidad}</p>
+          <p className="metrica-nota">{cargando && !dia ? "Calculando" : `${cantidadTexto(resumen.cantidad, "movimiento", "movimientos")} ${cuando}`}</p>
+        </article>
+      </section>
+
+      <div className="cuerpo">
+        <section className="panel">
+          <h2>Nuevo movimiento</h2>
+          <p className="panel-ayuda">Se registra el {formatFechaNav(fecha)}.</p>
+          <form className="formulario" onSubmit={onSubmit}>
+            <div className="campo-tipo">
+              <span id="etiqueta-tipo">Tipo</span>
+              <div className="tipos" role="group" aria-labelledby="etiqueta-tipo">
+                <button
+                  type="button"
+                  className={form.tipo === "ENTRADA" ? "tipo tipo-entrada" : "tipo"}
+                  aria-pressed={form.tipo === "ENTRADA"}
+                  onClick={() => actualizarCampo("tipo", "ENTRADA")}
+                >
+                  Entrada
+                </button>
+                <button
+                  type="button"
+                  className={form.tipo === "SALIDA" ? "tipo tipo-salida" : "tipo"}
+                  aria-pressed={form.tipo === "SALIDA"}
+                  onClick={() => actualizarCampo("tipo", "SALIDA")}
+                >
+                  Salida
+                </button>
+              </div>
+            </div>
+
+            <label className="campo">
+              <span>Categoría</span>
+              <select value={form.categoria} onChange={(event) => actualizarCampo("categoria", event.target.value)}>
+                {categorias.map((categoria) => (
+                  <option key={categoria} value={categoria}>
+                    {categoria}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="campo">
+              <span>Detalle</span>
+              <input
+                value={form.detalle}
+                onChange={(event) => actualizarCampo("detalle", event.target.value)}
+                placeholder="Transferencia del vehículo"
+                maxLength={500}
+              />
+            </label>
+
+            <label className="campo">
+              <span>Cliente / vehículo</span>
+              <input
+                value={form.cliente_vehiculo}
+                onChange={(event) => actualizarCampo("cliente_vehiculo", event.target.value)}
+                placeholder="Ford Fiesta"
+                maxLength={200}
+              />
+            </label>
+
+            <label className="campo">
+              <span>Medio de pago</span>
+              <select value={form.medio_pago} onChange={(event) => actualizarCampo("medio_pago", event.target.value)}>
+                {mediosPago.map((medio) => (
+                  <option key={medio} value={medio}>
+                    {medio}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="fila-doble">
+              <label className="campo">
+                <span>Monto</span>
+                <input
+                  value={form.monto}
+                  onChange={(event) => actualizarCampo("monto", event.target.value)}
+                  inputMode="decimal"
+                  placeholder="150000"
+                  autoComplete="off"
+                  required
+                />
+              </label>
+              <label className="campo">
+                <span>Hora</span>
+                <input type="time" value={form.hora} onChange={(event) => actualizarCampo("hora", event.target.value)} required />
+              </label>
+            </div>
+
+            {errorForm ? (
+              <p className="aviso aviso-form" role="alert">
+                {errorForm}
+              </p>
+            ) : null}
+
+            <button type="submit" className="boton-registrar" disabled={guardando}>
+              {guardando ? "Guardando…" : "Registrar movimiento"}
+            </button>
+          </form>
+        </section>
+
+        <section className="panel">
+          <div className="tabla-cabeza">
+            <div>
+              <h2>Movimientos del día</h2>
+              <p className="panel-ayuda">{formatFechaCorta(fecha)}</p>
+            </div>
+            <label className="buscar">
+              <Icono>
+                <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <path d="m10.2 10.2 3 3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </Icono>
+              <span className="sr-only">Buscar</span>
+              <input
+                value={busqueda}
+                onChange={(event) => setBusqueda(event.target.value)}
+                placeholder="Buscar detalle, cliente o medio"
+              />
+            </label>
+          </div>
+
+          <div className="etiquetas" role="group" aria-label="Filtrar por categoría">
+            {FILTROS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={filtro === item.id ? "etiqueta etiqueta-activa" : "etiqueta"}
+                aria-pressed={filtro === item.id}
+                onClick={() => setFiltro((actual) => (actual === item.id ? "" : item.id))}
+              >
+                {item.etiqueta}
+              </button>
+            ))}
+          </div>
+
+          <ul className="lista-movil">
+            {filtrados.length === 0 ? (
+              <li className="tabla-vacia">{mensajeVacio}</li>
+            ) : (
+              filtrados.map((movimiento) => {
+                const datos = fila(movimiento);
+                return (
+                  <li key={movimiento.id} className="movil-item">
+                    <div className="movil-top">
+                      <span className="fecha-celda">
+                        <span>{datos.fecha}</span>
+                        <span>{movimiento.hora}</span>
+                      </span>
+                      <span className="estado">Completado</span>
+                      <span className={datos.claseMonto}>{datos.monto}</span>
+                    </div>
+                    <p>{movimiento.categoria}</p>
+                    <p>{movimiento.detalle || "—"}</p>
+                    <p className="movil-meta">
+                      {movimiento.cliente_vehiculo || "—"} · {movimiento.medio_pago}
+                    </p>
+                    <button
+                      type="button"
+                      className="boton-texto"
+                      onClick={() => quitar(movimiento.id)}
+                      disabled={eliminandoId === movimiento.id}
+                    >
+                      {eliminandoId === movimiento.id ? "…" : "Eliminar"}
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+
+          <div className="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Detalle</th>
+                  <th scope="col">Cliente / vehículo</th>
+                  <th scope="col">Medio</th>
+                  <th scope="col" className="num">
+                    Entrada
+                  </th>
+                  <th scope="col" className="num">
+                    Salida
+                  </th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtrados.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="tabla-vacia">
+                      {mensajeVacio}
+                    </td>
+                  </tr>
+                ) : (
+                  filtrados.map((movimiento) => {
+                    const datos = fila(movimiento);
+                    const entrada = movimiento.tipo === "ENTRADA";
+                    return (
+                      <tr key={movimiento.id}>
+                        <td>
+                          <span className="fecha-celda">
+                            <span>{datos.fecha}</span>
+                            <span>{movimiento.hora}</span>
+                          </span>
+                        </td>
+                        <td>{movimiento.categoria}</td>
+                        <td>{movimiento.detalle || "—"}</td>
+                        <td>{movimiento.cliente_vehiculo || "—"}</td>
+                        <td>{movimiento.medio_pago}</td>
+                        <td className={entrada ? "num monto-entrada" : "num vacio"}>{entrada ? datos.monto : "—"}</td>
+                        <td className={entrada ? "num vacio" : "num monto-salida"}>{entrada ? "—" : datos.monto}</td>
+                        <td>
+                          <span className="estado">Completado</span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="boton-texto"
+                            onClick={() => quitar(movimiento.id)}
+                            disabled={eliminandoId === movimiento.id}
+                            aria-label={`Eliminar ${entrada ? "entrada" : "salida"} de ${formatMonto(movimiento.monto)}`}
+                          >
+                            {eliminandoId === movimiento.id ? "…" : "Eliminar"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

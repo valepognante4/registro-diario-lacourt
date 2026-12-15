@@ -1,0 +1,96 @@
+export const CATEGORIAS = [
+  "Venta de auto",
+  "Seña",
+  "Transferencia de auto",
+  "Taller / Mantenimiento",
+  "Limpieza / Estética",
+  "Traslados y combustible",
+  "Sueldos",
+  "Servicios",
+  "Impuestos",
+  "Honorarios",
+  "Alquiler",
+  "Otro",
+];
+
+export const MEDIOS_PAGO = ["Efectivo", "Transferencia", "Cheque", "Dólares", "Otro"];
+
+export function fechaHoy() {
+  const ahora = new Date();
+  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+  const dia = String(ahora.getDate()).padStart(2, "0");
+  return `${ahora.getFullYear()}-${mes}-${dia}`;
+}
+
+export function horaAhora() {
+  const ahora = new Date();
+  return `${String(ahora.getHours()).padStart(2, "0")}:${String(ahora.getMinutes()).padStart(2, "0")}`;
+}
+
+export function formatFechaLarga(iso) {
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  const texto = new Intl.DateTimeFormat("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(anio, mes - 1, dia));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+export function formatMonto(valor) {
+  return new Intl.NumberFormat("es-AR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(valor);
+}
+
+export function formatPesos(valor) {
+  const signo = valor < 0 ? "-" : "";
+  return `${signo}$${formatMonto(Math.abs(valor))}`;
+}
+
+export function formatFechaCorta(iso) {
+  const [anio, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${anio}`;
+}
+
+export function formatFechaNav(iso) {
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  const nombre = new Intl.DateTimeFormat("es-AR", { month: "long" }).format(new Date(anio, mes - 1, dia));
+  const mesTitulo = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  return `${dia} de ${mesTitulo}, ${anio}`;
+}
+
+export function desplazarFecha(iso, dias) {
+  const [anio, mes, dia] = iso.split("-").map(Number);
+  const fecha = new Date(anio, mes - 1, dia);
+  fecha.setDate(fecha.getDate() + dias);
+  const mm = String(fecha.getMonth() + 1).padStart(2, "0");
+  const dd = String(fecha.getDate()).padStart(2, "0");
+  return `${fecha.getFullYear()}-${mm}-${dd}`;
+}
+
+export function parseMonto(texto) {
+  const limpio = String(texto ?? "").trim().replace(/\s/g, "");
+  if (!/^[0-9.,]+$/.test(limpio)) return null;
+
+  let normal = limpio;
+  const tieneComa = limpio.includes(",");
+  const tienePunto = limpio.includes(".");
+
+  if (tieneComa && tienePunto) {
+    if (!/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpio)) return null;
+    normal = limpio.replaceAll(".", "").replace(",", ".");
+  } else if (tieneComa) {
+    if (!/^\d+(,\d{1,2})?$/.test(limpio)) return null;
+    normal = limpio.replace(",", ".");
+  } else if (tienePunto) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) normal = limpio.replaceAll(".", "");
+    else if (!/^\d+\.\d{1,2}$/.test(limpio)) return null;
+  }
+
+  const valor = Number(normal);
+  if (!Number.isFinite(valor) || valor <= 0) return null;
+  return Math.round(valor * 100) / 100;
+}

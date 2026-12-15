@@ -1,0 +1,12 @@
+{
+  "name": "registro-diario-lacourt",
+  "private": true,
+  "type": "module",
+  "description": "Registro diario de entradas y salidas de caja de Lacourt",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:api": "node --watch --disable-warning=ExperimentalWarning server/src/index.js",
+    "dev:client": "npm run dev --prefix client",
+    "start": "node --disable-warning=ExperimentalWarning server/src/index.js"
+  }
+}
