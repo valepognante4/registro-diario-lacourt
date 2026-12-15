@@ -34,9 +34,12 @@ export function cargarEntorno() {
   }
 }
 
+function claveDeEntorno() {
+  return String(process.env.APP_ACCESS_KEY ?? "").trim();
+}
+
 export function exigirClaveConfigurada() {
-  const clave = process.env.APP_ACCESS_KEY ?? "";
-  if (clave.length < 8) {
+  if (claveDeEntorno().length < 8) {
     console.error("Falta APP_ACCESS_KEY en .env (mínimo 8 caracteres). La caja no arranca sin clave.");
     process.exit(1);
   }
@@ -74,7 +77,7 @@ function registrarFallo(origen) {
 }
 
 function claveValida(ingresada) {
-  const esperada = Buffer.from(process.env.APP_ACCESS_KEY ?? "", "utf8");
+  const esperada = Buffer.from(claveDeEntorno(), "utf8");
   const recibida = Buffer.from(String(ingresada ?? ""), "utf8");
   if (recibida.length !== esperada.length) {
     crypto.timingSafeEqual(esperada, esperada);
