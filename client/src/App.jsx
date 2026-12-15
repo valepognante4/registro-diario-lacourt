@@ -4,6 +4,8 @@ import { actualizarMovimiento, crearMovimiento, eliminarMovimiento, obtenerCatal
 import { exportarCsv, exportarExcel } from "./exportar.js";
 import {
   CATEGORIAS,
+  FECHA_MAX,
+  FECHA_MIN,
   MEDIOS_PAGO,
   desplazarFecha,
   fechaHoy,
@@ -14,6 +16,7 @@ import {
   formatMonto,
   formatPesos,
   horaAhora,
+  mensajeFecha,
   parseMonto,
 } from "./formato.js";
 
@@ -43,12 +46,14 @@ function formularioInicial() {
   };
 }
 
-function fechaDelCampo(event, respaldo) {
+function leerFecha(event) {
   const campo = event.currentTarget?.elements?.namedItem("fechaRegistro");
   const valor = campo && "value" in campo ? String(campo.value).trim() : "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(respaldo || "")) return respaldo;
-  return "";
+  const validity = campo && "validity" in campo ? campo.validity : null;
+  if (validity?.badInput || validity?.rangeUnderflow || validity?.rangeOverflow) {
+    return { fecha: valor, problema: "El año tiene que estar entre 2020 y 2030." };
+  }
+  return { fecha: valor, problema: mensajeFecha(valor) };
 }
 
 function Icono({ children }) {
@@ -150,7 +155,7 @@ export default function App() {
   async function onSubmit(event) {
     event.preventDefault();
     if (guardando) return;
-    const fechaRegistro = fechaDelCampo(event, form.fecha);
+    const { fecha: fechaRegistro, problema: problemaFecha } = leerFecha(event);
     const monto = parseMonto(form.monto);
     if (!form.categoria || !form.medio_pago) {
       setErrorForm("Completá categoría y medio de pago.");
@@ -160,8 +165,17 @@ export default function App() {
       setErrorForm("El monto tiene que ser un número mayor a 0, sin el signo $.");
       return;
     }
-    if (!fechaRegistro || !form.hora) {
+    if (!form.hora) {
       setErrorForm("Indicá la fecha y la hora del movimiento.");
+      return;
+    }
+    if (problemaFecha) {
+      if (fechaRegistro && mensajeFecha(fechaRegistro)) {
+        actualizarCampo("fecha", fechaRegistro);
+        setErrorForm("");
+      } else {
+        setErrorForm(problemaFecha);
+      }
       return;
     }
     setErrorForm("");
@@ -236,13 +250,18 @@ export default function App() {
       setErrorEdicion("El monto tiene que ser un número mayor a 0, sin el signo $.");
       return;
     }
-    if (!editando.fecha || !editando.hora) {
-      setErrorEdicion("Indicá la fecha y la hora del movimiento.");
+    if (guardandoEdicion) return;
+    const { fecha: fechaElegida, problema: problemaFecha } = leerFecha(event);
+    if (problemaFecha) {
+      if (fechaElegida && mensajeFecha(fechaElegida)) {
+        actualizarEdicion("fecha", fechaElegida);
+        setErrorEdicion("");
+      } else {
+        setErrorEdicion(problemaFecha);
+      }
       return;
     }
-    if (guardandoEdicion) return;
-    const fechaElegida = fechaDelCampo(event, editando.fecha);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaElegida)) {
+    if (!editando.hora) {
       setErrorEdicion("Indicá la fecha y la hora del movimiento.");
       return;
     }
@@ -314,6 +333,9 @@ export default function App() {
     }
   }
 
+  const fechaFormulario = form.fecha || hoy;
+  const problemaFechaForm = mensajeFecha(fechaFormulario);
+  const problemaFechaEdicion = editando ? mensajeFecha(editando.fecha) : "";
   const resumen = dia?.resumen ?? RESUMEN_VACIO;
   const movimientos = dia?.movimientos ?? [];
   const cuando = fecha === hoy ? "hoy" : "en el día";
@@ -372,7 +394,16 @@ export default function App() {
         </div>
 
         <div className="nav-fecha">
-          <button type="button" className="boton-nav" aria-label="Día anterior" onClick={() => setFecha(desplazarFecha(fecha, -1))}>
+          <button
+            type="button"
+            className="boton-nav"
+            aria-label="Día anterior"
+            disabled={Boolean(mensajeFecha(desplazarFecha(fecha, -1)))}
+            onClick={() => {
+              const destino = desplazarFecha(fecha, -1);
+              if (!mensajeFecha(destino)) setFecha(destino);
+            }}
+          >
             <Icono>
               <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </Icono>
@@ -386,14 +417,25 @@ export default function App() {
             <input
               type="date"
               value={fecha}
-              max="9999-12-31"
+              min={FECHA_MIN}
+              max={FECHA_MAX}
               aria-label="Elegir fecha"
               onChange={(event) => {
-                if (event.target.value) setFecha(event.target.value);
+                const valor = event.target.value;
+                if (valor && !mensajeFecha(valor)) setFecha(valor);
               }}
             />
           </label>
-          <button type="button" className="boton-nav" aria-label="Día siguiente" onClick={() => setFecha(desplazarFecha(fecha, 1))}>
+          <button
+            type="button"
+            className="boton-nav"
+            aria-label="Día siguiente"
+            disabled={Boolean(mensajeFecha(desplazarFecha(fecha, 1)))}
+            onClick={() => {
+              const destino = desplazarFecha(fecha, 1);
+              if (!mensajeFecha(destino)) setFecha(destino);
+            }}
+          >
             <Icono>
               <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </Icono>
@@ -456,11 +498,13 @@ export default function App() {
         <section className="panel">
           <h2>Nuevo movimiento</h2>
           <p className="panel-ayuda">
-            {(form.fecha || hoy) === hoy
-              ? "Se registra en el día de hoy."
-              : `Se registra el ${formatFechaNav(form.fecha)}.`}
+            {problemaFechaForm
+              ? "Elegí una fecha entre 2020 y 2030."
+              : fechaFormulario === hoy
+                ? "Se registra en el día de hoy."
+                : `Se registra el ${formatFechaNav(fechaFormulario)}.`}
           </p>
-          <form className="formulario" onSubmit={onSubmit}>
+          <form className="formulario" onSubmit={onSubmit} noValidate>
             <div className="campo-tipo">
               <span id="etiqueta-tipo">Tipo</span>
               <div className="tipos" role="group" aria-labelledby="etiqueta-tipo">
@@ -525,21 +569,35 @@ export default function App() {
               </select>
             </label>
 
-            <label className="campo">
+            <label className={problemaFechaForm ? "campo invalido" : "campo"}>
               <span>Fecha</span>
               <input
                 type="date"
                 name="fechaRegistro"
-                value={form.fecha || hoy}
-                max="9999-12-31"
+                value={fechaFormulario}
+                min={FECHA_MIN}
+                max={FECHA_MAX}
+                aria-invalid={problemaFechaForm ? true : undefined}
                 onChange={(event) => {
-                  if (event.target.value) actualizarCampo("fecha", event.target.value);
+                  const valor = event.target.value;
+                  if (valor) {
+                    actualizarCampo("fecha", valor);
+                    setErrorForm("");
+                    return;
+                  }
+                  if (event.target.validity.badInput) {
+                    setErrorForm("El año tiene que estar entre 2020 y 2030.");
+                  }
                 }}
                 required
               />
             </label>
 
-            {form.fecha && form.fecha !== hoy ? (
+            {problemaFechaForm ? (
+              <p className="aviso aviso-form aviso-fecha-error" role="alert">
+                {problemaFechaForm}
+              </p>
+            ) : form.fecha && form.fecha !== hoy ? (
               <p className="aviso-fecha" role="status">
                 <span>Otra fecha: {formatFechaNav(form.fecha)}</span>
                 <button type="button" onClick={() => actualizarCampo("fecha", hoy)}>
@@ -762,6 +820,7 @@ export default function App() {
             aria-labelledby="titulo-edicion"
             onClick={(event) => event.stopPropagation()}
             onSubmit={guardarEdicion}
+            noValidate
           >
             <h2 id="titulo-edicion">Editar movimiento</h2>
             <div className="formulario">
@@ -839,15 +898,25 @@ export default function App() {
               </label>
 
               <div className="fila-doble">
-                <label className="campo">
+                <label className={problemaFechaEdicion ? "campo invalido" : "campo"}>
                   <span>Fecha</span>
                   <input
                     type="date"
                     name="fechaRegistro"
                     value={editando.fecha}
-                    max="9999-12-31"
+                    min={FECHA_MIN}
+                    max={FECHA_MAX}
+                    aria-invalid={problemaFechaEdicion ? true : undefined}
                     onChange={(event) => {
-                      if (event.target.value) actualizarEdicion("fecha", event.target.value);
+                      const valor = event.target.value;
+                      if (valor) {
+                        actualizarEdicion("fecha", valor);
+                        setErrorEdicion("");
+                        return;
+                      }
+                      if (event.target.validity.badInput) {
+                        setErrorEdicion("El año tiene que estar entre 2020 y 2030.");
+                      }
                     }}
                     required
                   />
@@ -863,7 +932,11 @@ export default function App() {
                 </label>
               </div>
 
-              {editando.fecha !== hoy ? (
+              {problemaFechaEdicion ? (
+                <p className="aviso aviso-form aviso-fecha-error" role="alert">
+                  {problemaFechaEdicion}
+                </p>
+              ) : editando.fecha !== hoy ? (
                 <p className="aviso-fecha" role="status">
                   <span>Otra fecha: {formatFechaNav(editando.fecha)}</span>
                   <button type="button" onClick={() => actualizarEdicion("fecha", hoy)}>

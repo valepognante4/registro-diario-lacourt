@@ -455,6 +455,14 @@ button:disabled {
   margin: 0;
 }
 
+.aviso-fecha-error {
+  margin: -2px 0 0;
+}
+
+.campo.invalido input {
+  border-color: rgba(231, 161, 155, 0.8);
+}
+
 .boton-registrar {
   height: 42px;
   border: 0;

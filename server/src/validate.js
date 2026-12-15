@@ -18,11 +18,23 @@ export function fechaHoy() {
   return `${now.getFullYear()}-${mes}-${dia}`;
 }
 
-function esFechaValida(fecha) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+const ANIO_MIN = 2020;
+const ANIO_MAX = 2030;
+
+function exigirFecha(fecha) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    throw new HttpError(400, "La fecha no es válida. Usá un día entre 2020 y 2030.");
+  }
   const [anio, mes, dia] = fecha.split("-").map(Number);
+  if (anio < ANIO_MIN || anio > ANIO_MAX) {
+    throw new HttpError(400, "El año tiene que estar entre 2020 y 2030.");
+  }
   const date = new Date(anio, mes - 1, dia);
-  return date.getFullYear() === anio && date.getMonth() === mes - 1 && date.getDate() === dia;
+  const real = date.getFullYear() === anio && date.getMonth() === mes - 1 && date.getDate() === dia;
+  if (!real) {
+    throw new HttpError(400, "La fecha no es válida. Usá un día entre 2020 y 2030.");
+  }
+  return fecha;
 }
 
 export function parseRango(searchParams) {
@@ -35,9 +47,7 @@ export function parseRango(searchParams) {
   }
 
   if (fecha != null) {
-    if (!esFechaValida(fecha)) {
-      throw new HttpError(400, "La fecha debe tener formato YYYY-MM-DD");
-    }
+    exigirFecha(fecha);
     return { desde: fecha, hasta: fecha };
   }
 
@@ -50,9 +60,8 @@ export function parseRango(searchParams) {
     throw new HttpError(400, "El rango necesita desde y hasta (YYYY-MM-DD)");
   }
 
-  if (!esFechaValida(desde) || !esFechaValida(hasta)) {
-    throw new HttpError(400, "Las fechas del rango deben tener formato YYYY-MM-DD");
-  }
+  exigirFecha(desde);
+  exigirFecha(hasta);
 
   if (desde > hasta) {
     throw new HttpError(400, "desde no puede ser posterior a hasta");
@@ -160,11 +169,7 @@ export function normalizarMovimiento(body) {
   }
 
   const fechaIngresada = texto(body.fecha, { campo: "La fecha", max: 10, requerido: true });
-  const fechaElegida = /^(\d{4}-\d{2}-\d{2})$/.exec(fechaIngresada);
-  if (!fechaElegida || !esFechaValida(fechaElegida[1])) {
-    throw new HttpError(400, "La fecha debe tener formato YYYY-MM-DD");
-  }
-  const fecha = fechaElegida[1];
+  const fecha = exigirFecha(fechaIngresada);
 
   const tipo = texto(body.tipo, { campo: "El tipo", max: 10, requerido: true }).toUpperCase();
   if (!TIPOS.includes(tipo)) {

@@ -15,11 +15,29 @@ export const CATEGORIAS = [
 
 export const MEDIOS_PAGO = ["Efectivo", "Transferencia", "Cheque", "Dólares", "Otro"];
 
+export const ANIO_MIN = 2020;
+export const ANIO_MAX = 2030;
+export const FECHA_MIN = `${ANIO_MIN}-01-01`;
+export const FECHA_MAX = `${ANIO_MAX}-12-31`;
+
 export function fechaHoy() {
   const ahora = new Date();
   const mes = String(ahora.getMonth() + 1).padStart(2, "0");
   const dia = String(ahora.getDate()).padStart(2, "0");
   return `${ahora.getFullYear()}-${mes}-${dia}`;
+}
+
+export function mensajeFecha(iso) {
+  const valor = String(iso ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    return "La fecha no es válida. Elegí un día entre 2020 y 2030.";
+  }
+  const [anio, mes, dia] = valor.split("-").map(Number);
+  if (anio < ANIO_MIN || anio > ANIO_MAX) return "El año tiene que estar entre 2020 y 2030.";
+  const fecha = new Date(anio, mes - 1, dia);
+  const real = fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
+  if (!real) return "La fecha no es válida. Elegí un día entre 2020 y 2030.";
+  return "";
 }
 
 export function horaAhora() {
