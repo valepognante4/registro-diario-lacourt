@@ -62,11 +62,17 @@ const stmtActualizar = db.prepare(`
 
 const stmtEliminar = db.prepare(`DELETE FROM movimientos WHERE id = ?`);
 
+function fechaGuardada(fecha) {
+  const match = /^(\d{4}-\d{2}-\d{2})$/.exec(String(fecha ?? "").trim());
+  if (!match) throw new Error("La fecha guardada no es YYYY-MM-DD");
+  return match[1];
+}
+
 function mapRow(row) {
   if (!row) return null;
   return {
     id: Number(row.id),
-    fecha: row.fecha,
+    fecha: typeof row.fecha === "string" ? row.fecha.slice(0, 10) : fechaGuardada(row.fecha),
     hora: row.hora,
     tipo: row.tipo,
     categoria: row.categoria,
@@ -83,7 +89,7 @@ export function listarMovimientos(desde, hasta) {
 
 export function crearMovimiento(data) {
   const result = stmtInsertar.run(
-    data.fecha,
+    fechaGuardada(data.fecha),
     data.hora,
     data.tipo,
     data.categoria,
@@ -98,7 +104,7 @@ export function crearMovimiento(data) {
 export function actualizarMovimiento(id, data) {
   if (!stmtPorId.get(id)) return null;
   stmtActualizar.run(
-    data.fecha,
+    fechaGuardada(data.fecha),
     data.hora,
     data.tipo,
     data.categoria,

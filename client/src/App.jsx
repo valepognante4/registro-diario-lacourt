@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import logo from "./assets/lacourt-logo.png";
 import { actualizarMovimiento, crearMovimiento, eliminarMovimiento, obtenerCatalogo, obtenerDia } from "./api.js";
 import { exportarCsv, exportarExcel } from "./exportar.js";
@@ -36,8 +36,17 @@ function formularioInicial() {
     cliente_vehiculo: "",
     medio_pago: MEDIOS_PAGO[0],
     monto: "",
+    fecha: fechaHoy(),
     hora: horaAhora(),
   };
+}
+
+function fechaDelCampo(event, respaldo) {
+  const campo = event.currentTarget?.elements?.namedItem("fechaRegistro");
+  const valor = campo && "value" in campo ? String(campo.value).trim() : "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(respaldo || "")) return respaldo;
+  return "";
 }
 
 function Icono({ children }) {
@@ -69,6 +78,8 @@ export default function App() {
   const [editando, setEditando] = useState(null);
   const [errorEdicion, setErrorEdicion] = useState("");
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const [confirmacion, setConfirmacion] = useState(null);
+  const confirmacionRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,7 +116,7 @@ export default function App() {
   useEffect(() => {
     if (!editando) return undefined;
     function onKey(event) {
-      if (event.key === "Escape" && !guardandoEdicion) {
+      if (event.key === "Escape" && !guardandoEdicion && !confirmacionRef.current) {
         setEditando(null);
         setErrorEdicion("");
       }
@@ -113,6 +124,16 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [editando, guardandoEdicion]);
+
+  useEffect(() => {
+    if (!confirmacion) return undefined;
+    function onKey(event) {
+      if (event.key !== "Escape") return;
+      responderConfirmacion(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmacion]);
 
   async function recargar() {
     const data = await obtenerDia(fecha);
@@ -126,25 +147,37 @@ export default function App() {
 
   async function onSubmit(event) {
     event.preventDefault();
+    if (guardando) return;
+    const fechaRegistro = fechaDelCampo(event, form.fecha);
     const monto = parseMonto(form.monto);
     if (!form.categoria || !form.medio_pago) {
       setErrorForm("Completá categoría y medio de pago.");
       return;
     }
     if (monto == null) {
-      setErrorForm("Ingresá el monto como número, sin el signo $.");
+      setErrorForm("El monto tiene que ser un número mayor a 0, sin el signo $.");
       return;
     }
-    if (!form.hora) {
-      setErrorForm("Indicá la hora del movimiento.");
+    if (!fechaRegistro || !form.hora) {
+      setErrorForm("Indicá la fecha y la hora del movimiento.");
       return;
+    }
+    setErrorForm("");
+    if (fechaRegistro !== hoy) {
+      const aceptado = await pedirConfirmacion({
+        titulo: "Registrar en otra fecha",
+        texto: `Se va a guardar el ${formatFechaNav(fechaRegistro)}, no en el día de hoy.`,
+        aceptar: "Registrar igual",
+        cancelar: "Cancelar",
+      });
+      if (!aceptado) return;
     }
 
     setGuardando(true);
     setErrorForm("");
     try {
       await crearMovimiento({
-        fecha,
+        fecha: fechaRegistro,
         hora: form.hora,
         tipo: form.tipo,
         categoria: form.categoria,
@@ -158,9 +191,11 @@ export default function App() {
         detalle: "",
         cliente_vehiculo: "",
         monto: "",
+        fecha: fechaHoy(),
         hora: horaAhora(),
       }));
-      await recargar();
+      if (fechaRegistro === fecha) await recargar();
+      else setFecha(fechaRegistro);
     } catch (error) {
       setErrorForm(error.message);
     } finally {
@@ -196,19 +231,34 @@ export default function App() {
       return;
     }
     if (monto == null) {
-      setErrorEdicion("Ingresá el monto como número, sin el signo $.");
+      setErrorEdicion("El monto tiene que ser un número mayor a 0, sin el signo $.");
       return;
     }
     if (!editando.fecha || !editando.hora) {
       setErrorEdicion("Indicá la fecha y la hora del movimiento.");
       return;
     }
+    if (guardandoEdicion) return;
+    const fechaElegida = fechaDelCampo(event, editando.fecha);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaElegida)) {
+      setErrorEdicion("Indicá la fecha y la hora del movimiento.");
+      return;
+    }
+    setErrorEdicion("");
+    if (fechaElegida !== hoy) {
+      const aceptado = await pedirConfirmacion({
+        titulo: "Guardar en otra fecha",
+        texto: `Se va a guardar el ${formatFechaNav(fechaElegida)}, no en el día de hoy.`,
+        aceptar: "Guardar igual",
+        cancelar: "Cancelar",
+      });
+      if (!aceptado) return;
+    }
 
     setGuardandoEdicion(true);
-    setErrorEdicion("");
     try {
       await actualizarMovimiento(editando.id, {
-        fecha: editando.fecha,
+        fecha: fechaElegida,
         hora: editando.hora,
         tipo: editando.tipo,
         categoria: editando.categoria,
@@ -226,8 +276,30 @@ export default function App() {
     }
   }
 
+  function pedirConfirmacion(opciones) {
+    return new Promise((resolve) => {
+      const pendiente = { ...opciones, resolver: resolve };
+      confirmacionRef.current = pendiente;
+      setConfirmacion(pendiente);
+    });
+  }
+
+  function responderConfirmacion(aceptado) {
+    const pendiente = confirmacionRef.current;
+    confirmacionRef.current = null;
+    setConfirmacion(null);
+    pendiente?.resolver(aceptado);
+  }
+
   async function quitar(id) {
-    if (!window.confirm("¿Eliminar este movimiento del día?")) return;
+    const aceptado = await pedirConfirmacion({
+      titulo: "Eliminar movimiento",
+      texto: "¿Eliminar este movimiento del día?",
+      aceptar: "Eliminar",
+      cancelar: "Cancelar",
+      peligro: true,
+    });
+    if (!aceptado) return;
     setEliminandoId(id);
     setErrorCarga("");
     try {
@@ -342,10 +414,6 @@ export default function App() {
             </Icono>
             Exportar Excel
           </button>
-          <div className="usuario">
-            <span className="avatar">VP</span>
-            Valentina P.
-          </div>
         </div>
       </header>
 
@@ -385,7 +453,11 @@ export default function App() {
       <div className="cuerpo">
         <section className="panel">
           <h2>Nuevo movimiento</h2>
-          <p className="panel-ayuda">Se registra el {formatFechaNav(fecha)}.</p>
+          <p className="panel-ayuda">
+            {(form.fecha || hoy) === hoy
+              ? "Se registra en el día de hoy."
+              : `Se registra el ${formatFechaNav(form.fecha)}.`}
+          </p>
           <form className="formulario" onSubmit={onSubmit}>
             <div className="campo-tipo">
               <span id="etiqueta-tipo">Tipo</span>
@@ -435,7 +507,7 @@ export default function App() {
               <input
                 value={form.cliente_vehiculo}
                 onChange={(event) => actualizarCampo("cliente_vehiculo", event.target.value)}
-                placeholder="Ford Fiesta"
+                placeholder="Cliente o modelo"
                 maxLength={200}
               />
             </label>
@@ -450,6 +522,29 @@ export default function App() {
                 ))}
               </select>
             </label>
+
+            <label className="campo">
+              <span>Fecha</span>
+              <input
+                type="date"
+                name="fechaRegistro"
+                value={form.fecha || hoy}
+                max="9999-12-31"
+                onChange={(event) => {
+                  if (event.target.value) actualizarCampo("fecha", event.target.value);
+                }}
+                required
+              />
+            </label>
+
+            {form.fecha && form.fecha !== hoy ? (
+              <p className="aviso-fecha" role="status">
+                <span>Otra fecha: {formatFechaNav(form.fecha)}</span>
+                <button type="button" onClick={() => actualizarCampo("fecha", hoy)}>
+                  Volver a hoy
+                </button>
+              </p>
+            ) : null}
 
             <div className="fila-doble">
               <label className="campo">
@@ -746,6 +841,7 @@ export default function App() {
                   <span>Fecha</span>
                   <input
                     type="date"
+                    name="fechaRegistro"
                     value={editando.fecha}
                     max="9999-12-31"
                     onChange={(event) => {
@@ -764,6 +860,15 @@ export default function App() {
                   />
                 </label>
               </div>
+
+              {editando.fecha !== hoy ? (
+                <p className="aviso-fecha" role="status">
+                  <span>Otra fecha: {formatFechaNav(editando.fecha)}</span>
+                  <button type="button" onClick={() => actualizarEdicion("fecha", hoy)}>
+                    Volver a hoy
+                  </button>
+                </p>
+              ) : null}
 
               {errorEdicion ? (
                 <p className="aviso aviso-form" role="alert">
@@ -789,6 +894,33 @@ export default function App() {
               </div>
             </div>
           </form>
+        </div>
+      ) : null}
+
+      {confirmacion ? (
+        <div className="modal-fondo confirmacion-fondo" onClick={() => responderConfirmacion(false)}>
+          <div
+            className="confirmacion"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-confirmacion"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="titulo-confirmacion">{confirmacion.titulo}</h2>
+            <p>{confirmacion.texto}</p>
+            <div className="confirmacion-acciones">
+              <button type="button" className="boton-linea" onClick={() => responderConfirmacion(false)}>
+                {confirmacion.cancelar}
+              </button>
+              <button
+                type="button"
+                className={confirmacion.peligro ? "boton-peligro" : "boton-registrar"}
+                onClick={() => responderConfirmacion(true)}
+              >
+                {confirmacion.aceptar}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

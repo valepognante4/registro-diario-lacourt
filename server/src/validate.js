@@ -118,10 +118,12 @@ export function normalizarMovimiento(body) {
     throw new HttpError(400, "El cuerpo debe ser un objeto JSON");
   }
 
-  const fecha = texto(body.fecha, { campo: "La fecha", max: 10, requerido: true });
-  if (!esFechaValida(fecha)) {
+  const fechaIngresada = texto(body.fecha, { campo: "La fecha", max: 10, requerido: true });
+  const fechaElegida = /^(\d{4}-\d{2}-\d{2})$/.exec(fechaIngresada);
+  if (!fechaElegida || !esFechaValida(fechaElegida[1])) {
     throw new HttpError(400, "La fecha debe tener formato YYYY-MM-DD");
   }
+  const fecha = fechaElegida[1];
 
   const tipo = texto(body.tipo, { campo: "El tipo", max: 10, requerido: true }).toUpperCase();
   if (!TIPOS.includes(tipo)) {

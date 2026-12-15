@@ -169,32 +169,6 @@ button:disabled {
   flex: none;
 }
 
-.usuario {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px 0 6px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #242b36;
-  color: var(--text);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
 .aviso {
   margin: 0 0 14px;
   padding: 10px 12px;
@@ -202,6 +176,83 @@ button:disabled {
   background: rgba(225, 91, 82, 0.12);
   color: var(--red);
   font-size: 13.5px;
+}
+
+.aviso-fecha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.aviso-fecha button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.aviso-fecha button:hover {
+  color: #fff;
+}
+
+.confirmacion-fondo {
+  z-index: 30;
+}
+
+.confirmacion {
+  width: min(380px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.confirmacion h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.confirmacion p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.confirmacion-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.confirmacion .boton-registrar,
+.confirmacion .boton-linea {
+  height: 38px;
+  width: auto;
+  padding: 0 14px;
+}
+
+.boton-peligro {
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 14px;
+  background: rgba(231, 161, 155, 0.16);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: rgba(231, 161, 155, 0.24);
 }
 
 .metricas {

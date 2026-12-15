@@ -30,12 +30,17 @@ export function obtenerDia(fecha, signal) {
   return request(`/api/movimientos?fecha=${encodeURIComponent(fecha)}`, { signal });
 }
 
+function conFechaElegida(movimiento) {
+  const fecha = String(movimiento.fecha ?? "").trim();
+  return { ...movimiento, fecha: fecha.slice(0, 10) };
+}
+
 export function crearMovimiento(movimiento) {
-  return request("/api/movimientos", { method: "POST", body: movimiento });
+  return request("/api/movimientos", { method: "POST", body: conFechaElegida(movimiento) });
 }
 
 export function actualizarMovimiento(id, movimiento) {
-  return request(`/api/movimientos/${id}`, { method: "PUT", body: movimiento });
+  return request(`/api/movimientos/${id}`, { method: "PUT", body: conFechaElegida(movimiento) });
 }
 
 export function eliminarMovimiento(id) {
