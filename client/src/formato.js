@@ -95,10 +95,21 @@ export function filtrarTexto(valor) {
   return String(valor ?? "").replace(TEXTO_NO_PERMITIDO, "");
 }
 
+export const MONTO_MAX = 999_999_999.99;
+const DIGITOS_ENTEROS = 12;
+
+function enteraAcotada(entera) {
+  const soloDigitos = entera.replace(/\D/g, "");
+  const sinCeros = soloDigitos.replace(/^0+(?=\d)/, "");
+  if (sinCeros.length > DIGITOS_ENTEROS) return sinCeros.slice(0, DIGITOS_ENTEROS);
+  if (sinCeros !== soloDigitos) return sinCeros || "0";
+  return entera;
+}
+
 export function filtrarMonto(valor) {
   const crudo = String(valor ?? "").replace(/[^\d.,]/g, "");
   const coma = crudo.indexOf(",");
-  const entera = coma === -1 ? crudo : crudo.slice(0, coma);
+  const entera = enteraAcotada(coma === -1 ? crudo : crudo.slice(0, coma));
   if (coma === -1) return entera;
   const decimal = crudo
     .slice(coma + 1)
@@ -107,7 +118,7 @@ export function filtrarMonto(valor) {
   return `${entera},${decimal}`;
 }
 
-export function parseMonto(texto) {
+function numeroMonto(texto) {
   const limpio = String(texto ?? "").trim().replace(/\s/g, "");
   if (!/^[0-9.,]+$/.test(limpio)) return null;
 
@@ -129,4 +140,25 @@ export function parseMonto(texto) {
   const valor = Number(normal);
   if (!Number.isFinite(valor) || valor <= 0) return null;
   return Math.round(valor * 100) / 100;
+}
+
+export function avisoTopeMonto(texto) {
+  const valor = numeroMonto(texto);
+  if (valor != null && valor > MONTO_MAX) return `El monto no puede superar ${formatPesos(MONTO_MAX)}.`;
+  return "";
+}
+
+export function parseMonto(texto) {
+  const valor = numeroMonto(texto);
+  if (valor == null || valor > MONTO_MAX) return null;
+  return valor;
+}
+
+export function mensajeMonto(texto) {
+  const limpio = String(texto ?? "").trim();
+  if (!limpio) return "El campo monto no puede quedar vacío.";
+  const tope = avisoTopeMonto(limpio);
+  if (tope) return tope;
+  if (parseMonto(limpio) == null) return "El monto tiene que ser un número mayor a 0, sin el signo $.";
+  return "";
 }

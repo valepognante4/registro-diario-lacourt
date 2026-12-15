@@ -11,12 +11,14 @@ import {
   fechaHoy,
   formatFechaCorta,
   formatFechaNav,
+  avisoTopeMonto,
   filtrarMonto,
   filtrarTexto,
   formatMonto,
   formatPesos,
   horaAhora,
   mensajeFecha,
+  mensajeMonto,
   parseMonto,
 } from "./formato.js";
 
@@ -156,13 +158,14 @@ export default function App() {
     event.preventDefault();
     if (guardando) return;
     const { fecha: fechaRegistro, problema: problemaFecha } = leerFecha(event);
+    const problemaMonto = mensajeMonto(form.monto);
     const monto = parseMonto(form.monto);
     if (!form.categoria || !form.medio_pago) {
       setErrorForm("Completá categoría y medio de pago.");
       return;
     }
-    if (monto == null) {
-      setErrorForm("El monto tiene que ser un número mayor a 0, sin el signo $.");
+    if (problemaMonto) {
+      setErrorForm(avisoTopeMonto(form.monto) ? "" : problemaMonto);
       return;
     }
     if (!form.hora) {
@@ -241,13 +244,14 @@ export default function App() {
   async function guardarEdicion(event) {
     event.preventDefault();
     if (!editando) return;
+    const problemaMonto = mensajeMonto(editando.monto);
     const monto = parseMonto(editando.monto);
     if (!editando.categoria || !editando.medio_pago) {
       setErrorEdicion("Completá categoría y medio de pago.");
       return;
     }
-    if (monto == null) {
-      setErrorEdicion("El monto tiene que ser un número mayor a 0, sin el signo $.");
+    if (problemaMonto) {
+      setErrorEdicion(avisoTopeMonto(editando.monto) ? "" : problemaMonto);
       return;
     }
     if (guardandoEdicion) return;
@@ -336,6 +340,8 @@ export default function App() {
   const fechaFormulario = form.fecha || hoy;
   const problemaFechaForm = mensajeFecha(fechaFormulario);
   const problemaFechaEdicion = editando ? mensajeFecha(editando.fecha) : "";
+  const avisoMontoForm = avisoTopeMonto(form.monto);
+  const avisoMontoEdicion = editando ? avisoTopeMonto(editando.monto) : "";
   const resumen = dia?.resumen ?? RESUMEN_VACIO;
   const movimientos = dia?.movimientos ?? [];
   const cuando = fecha === hoy ? "hoy" : "en el día";
@@ -607,14 +613,18 @@ export default function App() {
             ) : null}
 
             <div className="fila-doble">
-              <label className="campo">
+              <label className={avisoMontoForm ? "campo invalido" : "campo"}>
                 <span>Monto</span>
                 <input
                   value={form.monto}
-                  onChange={(event) => actualizarCampo("monto", filtrarMonto(event.target.value))}
+                  onChange={(event) => {
+                    actualizarCampo("monto", filtrarMonto(event.target.value));
+                    setErrorForm("");
+                  }}
                   inputMode="decimal"
                   placeholder="150000"
                   autoComplete="off"
+                  aria-invalid={avisoMontoForm ? true : undefined}
                   required
                 />
               </label>
@@ -623,6 +633,12 @@ export default function App() {
                 <input type="time" value={form.hora} onChange={(event) => actualizarCampo("hora", event.target.value)} required />
               </label>
             </div>
+
+            {avisoMontoForm ? (
+              <p className="aviso aviso-form aviso-fecha-error" role="alert">
+                {avisoMontoForm}
+              </p>
+            ) : null}
 
             {errorForm ? (
               <p className="aviso aviso-form" role="alert">
@@ -886,16 +902,26 @@ export default function App() {
                 </select>
               </label>
 
-              <label className="campo">
+              <label className={avisoMontoEdicion ? "campo invalido" : "campo"}>
                 <span>Monto</span>
                 <input
                   value={editando.monto}
-                  onChange={(event) => actualizarEdicion("monto", filtrarMonto(event.target.value))}
+                  onChange={(event) => {
+                    actualizarEdicion("monto", filtrarMonto(event.target.value));
+                    setErrorEdicion("");
+                  }}
                   inputMode="decimal"
                   autoComplete="off"
+                  aria-invalid={avisoMontoEdicion ? true : undefined}
                   required
                 />
               </label>
+
+              {avisoMontoEdicion ? (
+                <p className="aviso aviso-form aviso-fecha-error" role="alert">
+                  {avisoMontoEdicion}
+                </p>
+              ) : null}
 
               <div className="fila-doble">
                 <label className={problemaFechaEdicion ? "campo invalido" : "campo"}>

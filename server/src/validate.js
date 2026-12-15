@@ -122,6 +122,18 @@ function sanitizarTextoLibre(value, { campo, max, requerido }) {
   return limpio;
 }
 
+const MONTO_MAX = 999_999_999.99;
+const MENSAJE_TOPE = "El monto no puede superar $999.999.999,99.";
+
+function exigirTope(value) {
+  const monto = redondearMonto(value);
+  if (!Number.isFinite(monto) || monto <= 0) {
+    throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
+  }
+  if (monto > MONTO_MAX) throw new HttpError(400, MENSAJE_TOPE);
+  return monto;
+}
+
 function montoDesdeTexto(limpio) {
   if (!/^[\d.,]+$/.test(limpio)) {
     throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
@@ -148,7 +160,9 @@ function montoDesdeTexto(limpio) {
     }
   }
 
-  return normalizarMonto(Number(normal));
+  const entera = normal.split(".")[0].replace(/^0+(?=\d)/, "");
+  if (entera.length > 9) throw new HttpError(400, MENSAJE_TOPE);
+  return exigirTope(Number(normal));
 }
 
 function normalizarMonto(value) {
@@ -160,7 +174,7 @@ function normalizarMonto(value) {
     throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
   }
 
-  return redondearMonto(value);
+  return exigirTope(value);
 }
 
 export function normalizarMovimiento(body) {
