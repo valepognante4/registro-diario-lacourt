@@ -1,4 +1,14 @@
 import http from "node:http";
+import {
+  cargarEntorno,
+  cookieCerrada,
+  cookieSesion,
+  cerrarToken,
+  exigirClaveConfigurada,
+  intentarIngreso,
+  tieneSesion,
+  tokenDe,
+} from "./auth.js";
 import { CATEGORIAS, MEDIOS_PAGO, TIPOS } from "./constants.js";
 import {
   actualizarMovimiento,
@@ -10,6 +20,9 @@ import {
   rutaBase,
 } from "./db.js";
 import { HttpError, normalizarMovimiento, parseRango, resumir } from "./validate.js";
+
+cargarEntorno();
+exigirClaveConfigurada();
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = "127.0.0.1";
@@ -27,13 +40,14 @@ function corsHeaders(req) {
   return headers;
 }
 
-function send(res, req, status, body) {
+function send(res, req, status, body, extra) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     ...corsHeaders(req),
     "Content-Type": "application/json; charset=utf-8",
     "Content-Length": Buffer.byteLength(payload),
     "Cache-Control": "no-store",
+    ...extra,
   });
   res.end(payload);
 }
@@ -85,6 +99,33 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && path === "/api/health") {
       send(res, req, 200, { ok: true, servicio: "registro-diario-lacourt" });
       return;
+    }
+
+    if (req.method === "GET" && path === "/api/sesion") {
+      if (!tieneSesion(req)) throw new HttpError(401, "Tenés que ingresar para usar la caja.");
+      send(res, req, 200, { ok: true });
+      return;
+    }
+
+    if (req.method === "POST" && path === "/api/sesion") {
+      const cuerpo = await readJson(req);
+      const resultado = intentarIngreso(req, cuerpo.clave);
+      if (resultado.status === 200) {
+        send(res, req, 200, { ok: true }, { "Set-Cookie": cookieSesion(resultado.token) });
+        return;
+      }
+      send(res, req, resultado.status, { error: resultado.error });
+      return;
+    }
+
+    if (req.method === "DELETE" && path === "/api/sesion") {
+      cerrarToken(tokenDe(req));
+      send(res, req, 200, { ok: true }, { "Set-Cookie": cookieCerrada() });
+      return;
+    }
+
+    if (path.startsWith("/api/") && !tieneSesion(req)) {
+      throw new HttpError(401, "Tenés que ingresar para usar la caja.");
     }
 
     if (req.method === "GET" && path === "/api/catalogo") {

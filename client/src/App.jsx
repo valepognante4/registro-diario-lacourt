@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import logo from "./assets/lacourt-logo.png";
-import { actualizarMovimiento, crearMovimiento, eliminarMovimiento, obtenerCatalogo, obtenerDia } from "./api.js";
+import {
+  actualizarMovimiento,
+  alCerrarSesion,
+  cerrarSesion,
+  crearMovimiento,
+  eliminarMovimiento,
+  obtenerCatalogo,
+  obtenerDia,
+  obtenerSesion,
+} from "./api.js";
+import Acceso from "./Acceso.jsx";
 import { exportarCsv, exportarExcel } from "./exportar.js";
 import {
   CATEGORIAS,
@@ -93,9 +103,28 @@ export default function App() {
   const [confirmacion, setConfirmacion] = useState(null);
   const [verMovimientos, setVerMovimientos] = useState(false);
   const [menuAcciones, setMenuAcciones] = useState(false);
+  const [sesion, setSesion] = useState("revisando");
   const confirmacionRef = useRef(null);
 
   useEffect(() => {
+    alCerrarSesion(() => setSesion("no"));
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    obtenerSesion(controller.signal)
+      .then((ok) => {
+        if (!controller.signal.aborted) setSesion(ok ? "ok" : "no");
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        setSesion("no");
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (sesion !== "ok") return undefined;
     const controller = new AbortController();
     obtenerCatalogo(controller.signal)
       .then((catalogo) => {
@@ -106,9 +135,10 @@ export default function App() {
         if (error.name === "AbortError") return;
       });
     return () => controller.abort();
-  }, []);
+  }, [sesion]);
 
   useEffect(() => {
+    if (sesion !== "ok") return undefined;
     const controller = new AbortController();
     setCargando(true);
     setErrorCarga("");
@@ -125,7 +155,7 @@ export default function App() {
         setCargando(false);
       });
     return () => controller.abort();
-  }, [fecha]);
+  }, [fecha, sesion]);
 
   useEffect(() => {
     if (!editando) return undefined;
@@ -404,6 +434,16 @@ export default function App() {
         : "Sin movimientos registrados en este día."
       : "Ningún movimiento coincide con la búsqueda.";
 
+  async function salir() {
+    setMenuAcciones(false);
+    try {
+      await cerrarSesion();
+    } catch {
+      // Igual se bloquea la pantalla.
+    }
+    setSesion("no");
+  }
+
   function fila(movimiento) {
     const entrada = movimiento.tipo === "ENTRADA";
     return {
@@ -411,6 +451,16 @@ export default function App() {
       monto: `${entrada ? "+" : "−"}${formatPesos(movimiento.monto)}`,
       claseMonto: entrada ? "num monto-entrada" : "num monto-salida",
     };
+  }
+
+  if (sesion !== "ok") {
+    return sesion === "revisando" ? (
+      <main className="acceso-pagina">
+        <p className="acceso-espera">Abriendo la caja…</p>
+      </main>
+    ) : (
+      <Acceso onIngreso={() => setSesion("ok")} />
+    );
   }
 
   return (
@@ -424,6 +474,10 @@ export default function App() {
             de caja
           </p>
         </div>
+
+        <button type="button" className="boton-linea boton-salir-movil" onClick={salir}>
+          Salir
+        </button>
 
         <div className="menu-movil">
           <button
@@ -473,6 +527,13 @@ export default function App() {
                     <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </Icono>
                   Exportar Excel
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={salir}
+                >
+                  Salir
                 </button>
               </div>
             </>
@@ -544,6 +605,9 @@ export default function App() {
               <path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3.5 12.5h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </Icono>
             Exportar Excel
+          </button>
+          <button type="button" className="boton-linea" onClick={salir}>
+            Salir
           </button>
         </div>
       </header>

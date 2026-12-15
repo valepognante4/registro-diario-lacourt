@@ -1,11 +1,18 @@
 const API = "";
 
+let alPerderSesion = () => {};
+
+export function alCerrarSesion(aviso) {
+  alPerderSesion = aviso;
+}
+
 async function request(path, { method = "GET", body, signal } = {}) {
   let response;
   try {
     response = await fetch(`${API}${path}`, {
       method,
       signal,
+      credentials: "same-origin",
       cache: "no-store",
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
@@ -17,9 +24,28 @@ async function request(path, { method = "GET", body, signal } = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && path !== "/api/sesion") alPerderSesion();
     throw new Error(data.error || "No se pudo completar la operación");
   }
   return data;
+}
+
+export async function obtenerSesion(signal) {
+  try {
+    await request("/api/sesion", { signal });
+    return true;
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    return false;
+  }
+}
+
+export function ingresar(clave) {
+  return request("/api/sesion", { method: "POST", body: { clave } });
+}
+
+export function cerrarSesion() {
+  return request("/api/sesion", { method: "DELETE" });
 }
 
 export function obtenerCatalogo(signal) {

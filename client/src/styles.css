@@ -489,8 +489,52 @@ button:disabled {
 
 .boton-ver-dia,
 .boton-volver,
-.menu-movil {
+.menu-movil,
+.boton-salir-movil {
   display: none;
+}
+
+.acceso-pagina {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 16px;
+}
+
+.acceso-tarjeta {
+  width: min(100%, 380px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 18px 18px;
+  box-shadow: var(--sombra);
+}
+
+.acceso-logo {
+  height: 52px;
+}
+
+.acceso-tarjeta h1 {
+  margin: 16px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.acceso-tarjeta > p {
+  margin: 6px 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.acceso-tarjeta .boton-registrar {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.acceso-espera {
+  margin: 0;
+  color: var(--muted);
 }
 
 .buscar {
@@ -873,6 +917,23 @@ th.num {
     gap: 10px;
     padding-bottom: 14px;
     margin-bottom: 16px;
+  }
+
+  .marca {
+    flex: 1;
+  }
+
+  .boton-salir-movil {
+    display: inline-flex;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .acceso-tarjeta .campo input,
+  .acceso-tarjeta .boton-registrar {
+    height: 46px;
+    min-height: 46px;
   }
 
   .menu-movil {
