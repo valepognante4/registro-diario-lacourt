@@ -774,19 +774,21 @@ th.num {
 
 @media (max-width: 430px) {
   .pagina {
-    width: min(100% - 20px, 1360px);
-    padding-top: 12px;
-    padding-bottom: 32px;
+    width: min(100% - 28px, 1360px);
+    padding-top: 14px;
+    padding-bottom: 36px;
   }
 
-  .encabezado,
-  .nav-fecha,
-  .acciones,
-  .aviso-fecha,
-  .modal-acciones,
-  .confirmacion-acciones,
-  .movil-top {
-    flex-wrap: wrap;
+  .encabezado {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+
+  .logo {
+    height: 40px;
   }
 
   .nav-fecha,
@@ -796,86 +798,190 @@ th.num {
 
   .nav-fecha {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-  }
-
-  .nav-fecha .boton-linea,
-  .acciones .boton-linea {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .acciones {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .acciones .boton-linea {
-    grid-column: auto;
+    grid-template-columns: 40px minmax(0, 1fr) 40px auto;
+    gap: 6px;
   }
 
   .fecha-pill {
     min-width: 0;
     width: 100%;
+    height: 40px;
     justify-content: center;
+    gap: 0;
     padding: 0 8px;
+    font-size: 12.5px;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
-  .boton-nav,
-  .boton-linea,
-  .fecha-pill,
-  .campo input,
-  .campo select,
-  .buscar input,
-  .boton-registrar,
-  .etiqueta,
-  .boton-icono,
-  .lista-movil .boton-texto {
-    min-height: 44px;
+  .fecha-pill .icono {
+    display: none;
   }
 
-  .boton-nav,
-  .boton-icono {
-    width: 44px;
-    height: 44px;
+  .nav-fecha .boton-nav,
+  .nav-fecha .boton-linea {
+    width: auto;
+    height: 40px;
+    min-height: 40px;
   }
 
-  .lista-movil .boton-texto {
+  .nav-fecha .boton-nav {
+    width: 40px;
+  }
+
+  .nav-fecha .boton-linea {
     padding: 0 12px;
-    font-size: 14px;
   }
 
-  .lista-movil .acciones-fila {
-    margin-top: 8px;
+  .acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .acciones .boton-linea {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: 13px;
   }
 
   .metricas {
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-
-  .metrica,
-  .panel {
-    min-width: 0;
+    margin-bottom: 16px;
   }
 
   .metrica {
-    padding: 12px;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 12px 11px;
+  }
+
+  .metrica-etiqueta {
+    font-size: 12px;
   }
 
   .metrica-monto {
-    font-size: 20px;
+    margin-top: 6px;
+    font-size: clamp(16px, 4.5vw, 18px);
+    letter-spacing: -0.04em;
     overflow-wrap: anywhere;
   }
 
+  .metrica-nota,
+  .nota-neutra {
+    margin-top: 6px;
+    font-size: 11.5px;
+  }
+
+  .nota-positiva,
+  .nota-negativa {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+
+  .cuerpo {
+    gap: 16px;
+  }
+
+  .panel {
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .panel + .panel {
+    margin-top: 0;
+  }
+
+  .formulario {
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .fila-doble {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 10px;
+  }
+
+  .campo input,
+  .campo select,
+  .buscar input {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .buscar .icono {
+    top: 14px;
+  }
+
+  .boton-registrar {
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .tabla-cabeza {
+    gap: 12px;
+  }
+
+  .etiquetas {
+    margin: 12px 0 2px;
+    gap: 8px;
+  }
+
+  .etiqueta {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+
+  .lista-movil {
+    margin-top: 6px;
+  }
+
+  .movil-item {
+    padding: 14px 0 12px;
+  }
+
+  .movil-top {
+    gap: 8px;
+  }
+
+  .lista-movil .acciones-fila {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .lista-movil .boton-icono,
+  .lista-movil .boton-texto {
+    min-height: 40px;
+  }
+
+  .lista-movil .boton-icono {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lista-movil .boton-texto {
+    padding: 0 8px;
+    font-size: 13.5px;
+  }
+
+  .aviso-fecha,
+  .modal-acciones,
+  .confirmacion-acciones {
+    flex-wrap: wrap;
+  }
+
   .modal-fondo {
-    padding: 10px;
+    padding: 12px;
     align-items: stretch;
   }
 
   .modal,
   .confirmacion {
     width: 100%;
-    max-height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 24px);
   }
 
   .modal-acciones > button,
