@@ -22,6 +22,8 @@ import {
   parseMonto,
 } from "./formato.js";
 
+const AVISO_DESCRIPCION = "Completá el detalle o el cliente / vehículo.";
+
 const RESUMEN_VACIO = {
   totalEntradas: 0,
   totalSalidas: 0,
@@ -181,6 +183,12 @@ export default function App() {
       }
       return;
     }
+    const detalle = filtrarTexto(form.detalle).trim();
+    const cliente = filtrarTexto(form.cliente_vehiculo).trim();
+    if (!detalle && !cliente) {
+      setErrorForm(AVISO_DESCRIPCION);
+      return;
+    }
     setErrorForm("");
     if (fechaRegistro !== hoy) {
       const aceptado = await pedirConfirmacion({
@@ -200,8 +208,8 @@ export default function App() {
         hora: form.hora,
         tipo: form.tipo,
         categoria: form.categoria,
-        detalle: filtrarTexto(form.detalle).trim(),
-        cliente_vehiculo: filtrarTexto(form.cliente_vehiculo).trim(),
+        detalle,
+        cliente_vehiculo: cliente,
         medio_pago: form.medio_pago,
         monto,
       });
@@ -269,6 +277,12 @@ export default function App() {
       setErrorEdicion("Indicá la fecha y la hora del movimiento.");
       return;
     }
+    const detalle = filtrarTexto(editando.detalle).trim();
+    const cliente = filtrarTexto(editando.cliente_vehiculo).trim();
+    if (!detalle && !cliente) {
+      setErrorEdicion(AVISO_DESCRIPCION);
+      return;
+    }
     setErrorEdicion("");
     if (fechaElegida !== hoy) {
       const aceptado = await pedirConfirmacion({
@@ -287,8 +301,8 @@ export default function App() {
         hora: editando.hora,
         tipo: editando.tipo,
         categoria: editando.categoria,
-        detalle: filtrarTexto(editando.detalle).trim(),
-        cliente_vehiculo: filtrarTexto(editando.cliente_vehiculo).trim(),
+        detalle,
+        cliente_vehiculo: cliente,
         medio_pago: editando.medio_pago,
         monto,
       });
@@ -544,23 +558,31 @@ export default function App() {
               </select>
             </label>
 
-            <label className="campo">
+            <label className={errorForm === AVISO_DESCRIPCION ? "campo invalido" : "campo"}>
               <span>Detalle</span>
               <input
                 value={form.detalle}
-                onChange={(event) => actualizarCampo("detalle", filtrarTexto(event.target.value))}
+                onChange={(event) => {
+                  actualizarCampo("detalle", filtrarTexto(event.target.value));
+                  setErrorForm((actual) => (actual === AVISO_DESCRIPCION ? "" : actual));
+                }}
                 placeholder="Transferencia del vehículo"
                 maxLength={500}
+                aria-invalid={errorForm === AVISO_DESCRIPCION ? true : undefined}
               />
             </label>
 
-            <label className="campo">
+            <label className={errorForm === AVISO_DESCRIPCION ? "campo invalido" : "campo"}>
               <span>Cliente / vehículo</span>
               <input
                 value={form.cliente_vehiculo}
-                onChange={(event) => actualizarCampo("cliente_vehiculo", filtrarTexto(event.target.value))}
+                onChange={(event) => {
+                  actualizarCampo("cliente_vehiculo", filtrarTexto(event.target.value));
+                  setErrorForm((actual) => (actual === AVISO_DESCRIPCION ? "" : actual));
+                }}
                 placeholder="Cliente o modelo"
                 maxLength={200}
+                aria-invalid={errorForm === AVISO_DESCRIPCION ? true : undefined}
               />
             </label>
 
@@ -873,21 +895,29 @@ export default function App() {
                 </select>
               </label>
 
-              <label className="campo">
+              <label className={errorEdicion === AVISO_DESCRIPCION ? "campo invalido" : "campo"}>
                 <span>Detalle</span>
                 <input
                   value={editando.detalle}
-                  onChange={(event) => actualizarEdicion("detalle", filtrarTexto(event.target.value))}
+                  onChange={(event) => {
+                    actualizarEdicion("detalle", filtrarTexto(event.target.value));
+                    setErrorEdicion((actual) => (actual === AVISO_DESCRIPCION ? "" : actual));
+                  }}
                   maxLength={500}
+                  aria-invalid={errorEdicion === AVISO_DESCRIPCION ? true : undefined}
                 />
               </label>
 
-              <label className="campo">
+              <label className={errorEdicion === AVISO_DESCRIPCION ? "campo invalido" : "campo"}>
                 <span>Cliente / vehículo</span>
                 <input
                   value={editando.cliente_vehiculo}
-                  onChange={(event) => actualizarEdicion("cliente_vehiculo", filtrarTexto(event.target.value))}
+                  onChange={(event) => {
+                    actualizarEdicion("cliente_vehiculo", filtrarTexto(event.target.value));
+                    setErrorEdicion((actual) => (actual === AVISO_DESCRIPCION ? "" : actual));
+                  }}
                   maxLength={200}
+                  aria-invalid={errorEdicion === AVISO_DESCRIPCION ? true : undefined}
                 />
               </label>
 

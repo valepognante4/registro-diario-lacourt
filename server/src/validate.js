@@ -190,17 +190,23 @@ export function normalizarMovimiento(body) {
     throw new HttpError(400, "El tipo debe ser ENTRADA o SALIDA");
   }
 
+  const detalle = sanitizarTextoLibre(body.detalle, { campo: "El detalle", max: 500, requerido: false });
+  const cliente = sanitizarTextoLibre(body.cliente_vehiculo, {
+    campo: "El cliente o vehículo",
+    max: 200,
+    requerido: false,
+  });
+  if (!detalle && !cliente) {
+    throw new HttpError(400, "Completá el detalle o el cliente / vehículo.");
+  }
+
   return {
     fecha,
     hora: normalizarHora(body.hora),
     tipo,
     categoria: texto(body.categoria, { campo: "La categoría", max: 80, requerido: true }),
-    detalle: sanitizarTextoLibre(body.detalle, { campo: "El detalle", max: 500, requerido: false }),
-    cliente_vehiculo: sanitizarTextoLibre(body.cliente_vehiculo, {
-      campo: "El cliente o vehículo",
-      max: 200,
-      requerido: false,
-    }),
+    detalle,
+    cliente_vehiculo: cliente,
     medio_pago: texto(body.medio_pago, { campo: "El medio de pago", max: 40, requerido: true }),
     monto: normalizarMonto(body.monto),
   };
