@@ -9,6 +9,8 @@ import {
   fechaHoy,
   formatFechaCorta,
   formatFechaNav,
+  filtrarMonto,
+  filtrarTexto,
   formatMonto,
   formatPesos,
   horaAhora,
@@ -181,8 +183,8 @@ export default function App() {
         hora: form.hora,
         tipo: form.tipo,
         categoria: form.categoria,
-        detalle: form.detalle,
-        cliente_vehiculo: form.cliente_vehiculo,
+        detalle: filtrarTexto(form.detalle).trim(),
+        cliente_vehiculo: filtrarTexto(form.cliente_vehiculo).trim(),
         medio_pago: form.medio_pago,
         monto,
       });
@@ -262,8 +264,8 @@ export default function App() {
         hora: editando.hora,
         tipo: editando.tipo,
         categoria: editando.categoria,
-        detalle: editando.detalle,
-        cliente_vehiculo: editando.cliente_vehiculo,
+        detalle: filtrarTexto(editando.detalle).trim(),
+        cliente_vehiculo: filtrarTexto(editando.cliente_vehiculo).trim(),
         medio_pago: editando.medio_pago,
         monto,
       });
@@ -496,7 +498,7 @@ export default function App() {
               <span>Detalle</span>
               <input
                 value={form.detalle}
-                onChange={(event) => actualizarCampo("detalle", event.target.value)}
+                onChange={(event) => actualizarCampo("detalle", filtrarTexto(event.target.value))}
                 placeholder="Transferencia del vehículo"
                 maxLength={500}
               />
@@ -506,7 +508,7 @@ export default function App() {
               <span>Cliente / vehículo</span>
               <input
                 value={form.cliente_vehiculo}
-                onChange={(event) => actualizarCampo("cliente_vehiculo", event.target.value)}
+                onChange={(event) => actualizarCampo("cliente_vehiculo", filtrarTexto(event.target.value))}
                 placeholder="Cliente o modelo"
                 maxLength={200}
               />
@@ -551,7 +553,7 @@ export default function App() {
                 <span>Monto</span>
                 <input
                   value={form.monto}
-                  onChange={(event) => actualizarCampo("monto", event.target.value)}
+                  onChange={(event) => actualizarCampo("monto", filtrarMonto(event.target.value))}
                   inputMode="decimal"
                   placeholder="150000"
                   autoComplete="off"
@@ -800,7 +802,7 @@ export default function App() {
                 <span>Detalle</span>
                 <input
                   value={editando.detalle}
-                  onChange={(event) => actualizarEdicion("detalle", event.target.value)}
+                  onChange={(event) => actualizarEdicion("detalle", filtrarTexto(event.target.value))}
                   maxLength={500}
                 />
               </label>
@@ -809,7 +811,7 @@ export default function App() {
                 <span>Cliente / vehículo</span>
                 <input
                   value={editando.cliente_vehiculo}
-                  onChange={(event) => actualizarEdicion("cliente_vehiculo", event.target.value)}
+                  onChange={(event) => actualizarEdicion("cliente_vehiculo", filtrarTexto(event.target.value))}
                   maxLength={200}
                 />
               </label>
@@ -829,7 +831,7 @@ export default function App() {
                 <span>Monto</span>
                 <input
                   value={editando.monto}
-                  onChange={(event) => actualizarEdicion("monto", event.target.value)}
+                  onChange={(event) => actualizarEdicion("monto", filtrarMonto(event.target.value))}
                   inputMode="decimal"
                   autoComplete="off"
                   required

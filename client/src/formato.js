@@ -71,6 +71,24 @@ export function desplazarFecha(iso, dias) {
   return `${fecha.getFullYear()}-${mm}-${dd}`;
 }
 
+const TEXTO_NO_PERMITIDO = /[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ \-/.(),]/g;
+
+export function filtrarTexto(valor) {
+  return String(valor ?? "").replace(TEXTO_NO_PERMITIDO, "");
+}
+
+export function filtrarMonto(valor) {
+  const crudo = String(valor ?? "").replace(/[^\d.,]/g, "");
+  const coma = crudo.indexOf(",");
+  const entera = coma === -1 ? crudo : crudo.slice(0, coma);
+  if (coma === -1) return entera;
+  const decimal = crudo
+    .slice(coma + 1)
+    .replace(/\D/g, "")
+    .slice(0, 2);
+  return `${entera},${decimal}`;
+}
+
 export function parseMonto(texto) {
   const limpio = String(texto ?? "").trim().replace(/\s/g, "");
   if (!/^[0-9.,]+$/.test(limpio)) return null;

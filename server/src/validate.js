@@ -93,21 +93,62 @@ function normalizarHora(value) {
   return `${match[1]}:${match[2]}`;
 }
 
+const TEXTO_NO_PERMITIDO = /[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ \-/.(),]/g;
+
+function sanitizarTextoLibre(value, { campo, max, requerido }) {
+  if (value == null || value === "") {
+    if (requerido) throw new HttpError(400, `${campo} es obligatorio`);
+    return "";
+  }
+  if (typeof value !== "string") {
+    throw new HttpError(400, `${campo} debe ser texto`);
+  }
+  const limpio = value.replace(TEXTO_NO_PERMITIDO, "").replace(/\s+/g, " ").trim();
+  if (requerido && limpio.length === 0) {
+    throw new HttpError(400, `${campo} es obligatorio`);
+  }
+  if (limpio.length > max) {
+    throw new HttpError(400, `${campo} supera los ${max} caracteres`);
+  }
+  return limpio;
+}
+
+function montoDesdeTexto(limpio) {
+  if (!/^[\d.,]+$/.test(limpio)) {
+    throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
+  }
+
+  let normal = limpio;
+  const tieneComa = limpio.includes(",");
+  const tienePunto = limpio.includes(".");
+
+  if (tieneComa && tienePunto) {
+    if (!/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpio)) {
+      throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
+    }
+    normal = limpio.replaceAll(".", "").replace(",", ".");
+  } else if (tieneComa) {
+    if (!/^\d+(,\d{1,2})?$/.test(limpio)) {
+      throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
+    }
+    normal = limpio.replace(",", ".");
+  } else if (tienePunto) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) normal = limpio.replaceAll(".", "");
+    else if (!/^\d+\.\d{1,2}$/.test(limpio)) {
+      throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
+    }
+  }
+
+  return normalizarMonto(Number(normal));
+}
+
 function normalizarMonto(value) {
   if (typeof value === "string") {
-    const limpio = value.trim();
-    if (!/^\d+(\.\d{1,2})?$/.test(limpio)) {
-      throw new HttpError(400, "El monto debe ser un número puro, sin símbolos ni texto");
-    }
-    return normalizarMonto(Number(limpio));
+    return montoDesdeTexto(value.trim().replace(/\s/g, ""));
   }
 
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new HttpError(400, "El monto debe ser un número puro, sin símbolos ni texto");
-  }
-
-  if (value <= 0) {
-    throw new HttpError(400, "El monto debe ser mayor a 0");
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new HttpError(400, "El monto debe ser un número mayor a 0, sin letras ni símbolos");
   }
 
   return redondearMonto(value);
@@ -135,8 +176,8 @@ export function normalizarMovimiento(body) {
     hora: normalizarHora(body.hora),
     tipo,
     categoria: texto(body.categoria, { campo: "La categoría", max: 80, requerido: true }),
-    detalle: texto(body.detalle, { campo: "El detalle", max: 500, requerido: false }),
-    cliente_vehiculo: texto(body.cliente_vehiculo, {
+    detalle: sanitizarTextoLibre(body.detalle, { campo: "El detalle", max: 500, requerido: false }),
+    cliente_vehiculo: sanitizarTextoLibre(body.cliente_vehiculo, {
       campo: "El cliente o vehículo",
       max: 200,
       requerido: false,
