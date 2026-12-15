@@ -1,4 +1,7 @@
+import fs from "node:fs";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   cargarEntorno,
   cookieCerrada,
@@ -23,8 +26,78 @@ import { HttpError, normalizarMovimiento, parseRango, resumir } from "./validate
 cargarEntorno();
 exigirClaveConfigurada();
 
-const PORT = Number(process.env.PORT) || 3001;
-const HOST = "127.0.0.1";
+const enProduccion = process.env.NODE_ENV === "production";
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = enProduccion ? "0.0.0.0" : "127.0.0.1";
+const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../client/dist");
+
+const tiposEstaticos = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+};
+
+function archivoPublico(urlPath) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const absoluto = path.resolve(distDir, decoded.replace(/^\/+/, ""));
+  const raiz = distDir.endsWith(path.sep) ? distDir : `${distDir}${path.sep}`;
+  if (absoluto !== distDir && !absoluto.startsWith(raiz)) return null;
+  return absoluto;
+}
+
+function enviarArchivo(res, req, archivo) {
+  const datos = fs.readFileSync(archivo);
+  const ext = path.extname(archivo).toLowerCase();
+  res.writeHead(200, {
+    "Content-Type": tiposEstaticos[ext] || "application/octet-stream",
+    "Content-Length": datos.length,
+    "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600",
+  });
+  res.end(req.method === "HEAD" ? undefined : datos);
+}
+
+function servirFrontend(req, res, urlPath) {
+  if (!enProduccion || (req.method !== "GET" && req.method !== "HEAD")) return false;
+  if (urlPath === "/api" || urlPath.startsWith("/api/")) return false;
+
+  const pedido = archivoPublico(urlPath);
+  if (!pedido) return false;
+
+  let archivo = null;
+  try {
+    archivo = fs.statSync(pedido).isDirectory() ? path.join(pedido, "index.html") : pedido;
+    if (!fs.existsSync(archivo)) archivo = null;
+  } catch {
+    archivo = null;
+  }
+
+  if (!archivo) {
+    if (path.extname(urlPath)) return false;
+    const indice = path.join(distDir, "index.html");
+    if (!fs.existsSync(indice)) return false;
+    archivo = indice;
+  }
+
+  enviarArchivo(res, req, archivo);
+  return true;
+}
 
 function corsHeaders(req) {
   const headers = {
@@ -171,6 +244,8 @@ const server = http.createServer(async (req, res) => {
         return;
       }
     }
+
+    if (servirFrontend(req, res, path)) return;
 
     throw new HttpError(404, "Ruta no encontrada");
   } catch (error) {
