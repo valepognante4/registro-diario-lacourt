@@ -543,12 +543,77 @@ th.num {
   white-space: nowrap;
 }
 
+.acciones-fila {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.boton-icono {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+}
+
+.boton-icono:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(232, 234, 237, 0.32);
+}
+
 .boton-texto {
   border: 0;
   background: transparent;
   color: var(--faint);
-  padding: 4px 2px;
+  padding: 4px 6px;
   font-size: 12.5px;
+}
+
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(6, 8, 12, 0.72);
+}
+
+.modal {
+  width: min(440px, 100%);
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.modal .formulario {
+  margin-top: 14px;
+}
+
+.modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal .boton-registrar {
+  width: auto;
+  padding: 0 14px;
 }
 
 .boton-texto:hover:not(:disabled) {

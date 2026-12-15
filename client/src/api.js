@@ -34,6 +34,10 @@ export function crearMovimiento(movimiento) {
   return request("/api/movimientos", { method: "POST", body: movimiento });
 }
 
+export function actualizarMovimiento(id, movimiento) {
+  return request(`/api/movimientos/${id}`, { method: "PUT", body: movimiento });
+}
+
 export function eliminarMovimiento(id) {
   return request(`/api/movimientos/${id}`, { method: "DELETE" });
 }

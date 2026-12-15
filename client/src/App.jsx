@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import logo from "./assets/lacourt-logo.png";
-import { crearMovimiento, eliminarMovimiento, obtenerCatalogo, obtenerDia } from "./api.js";
+import { actualizarMovimiento, crearMovimiento, eliminarMovimiento, obtenerCatalogo, obtenerDia } from "./api.js";
 import { exportarCsv, exportarExcel } from "./exportar.js";
 import {
   CATEGORIAS,
@@ -66,6 +66,9 @@ export default function App() {
   const [eliminandoId, setEliminandoId] = useState(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("");
+  const [editando, setEditando] = useState(null);
+  const [errorEdicion, setErrorEdicion] = useState("");
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,6 +101,18 @@ export default function App() {
       });
     return () => controller.abort();
   }, [fecha]);
+
+  useEffect(() => {
+    if (!editando) return undefined;
+    function onKey(event) {
+      if (event.key === "Escape" && !guardandoEdicion) {
+        setEditando(null);
+        setErrorEdicion("");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editando, guardandoEdicion]);
 
   async function recargar() {
     const data = await obtenerDia(fecha);
@@ -150,6 +165,64 @@ export default function App() {
       setErrorForm(error.message);
     } finally {
       setGuardando(false);
+    }
+  }
+
+  function abrirEdicion(movimiento) {
+    setErrorEdicion("");
+    setEditando({
+      id: movimiento.id,
+      tipo: movimiento.tipo,
+      categoria: movimiento.categoria,
+      detalle: movimiento.detalle,
+      cliente_vehiculo: movimiento.cliente_vehiculo,
+      medio_pago: movimiento.medio_pago,
+      monto: formatMonto(movimiento.monto),
+      fecha: movimiento.fecha,
+      hora: movimiento.hora,
+    });
+  }
+
+  function actualizarEdicion(campo, valor) {
+    setEditando((actual) => (actual ? { ...actual, [campo]: valor } : actual));
+  }
+
+  async function guardarEdicion(event) {
+    event.preventDefault();
+    if (!editando) return;
+    const monto = parseMonto(editando.monto);
+    if (!editando.categoria || !editando.medio_pago) {
+      setErrorEdicion("Completá categoría y medio de pago.");
+      return;
+    }
+    if (monto == null) {
+      setErrorEdicion("Ingresá el monto como número, sin el signo $.");
+      return;
+    }
+    if (!editando.fecha || !editando.hora) {
+      setErrorEdicion("Indicá la fecha y la hora del movimiento.");
+      return;
+    }
+
+    setGuardandoEdicion(true);
+    setErrorEdicion("");
+    try {
+      await actualizarMovimiento(editando.id, {
+        fecha: editando.fecha,
+        hora: editando.hora,
+        tipo: editando.tipo,
+        categoria: editando.categoria,
+        detalle: editando.detalle,
+        cliente_vehiculo: editando.cliente_vehiculo,
+        medio_pago: editando.medio_pago,
+        monto,
+      });
+      setEditando(null);
+      await recargar();
+    } catch (error) {
+      setErrorEdicion(error.message);
+    } finally {
+      setGuardandoEdicion(false);
     }
   }
 
@@ -463,14 +536,28 @@ export default function App() {
                     <p className="movil-meta">
                       {movimiento.cliente_vehiculo || "—"} · {movimiento.medio_pago}
                     </p>
-                    <button
-                      type="button"
-                      className="boton-texto"
-                      onClick={() => quitar(movimiento.id)}
-                      disabled={eliminandoId === movimiento.id}
-                    >
-                      {eliminandoId === movimiento.id ? "…" : "Eliminar"}
-                    </button>
+                    <div className="acciones-fila">
+                      <button
+                        type="button"
+                        className="boton-icono"
+                        title="Editar movimiento"
+                        aria-label={`Editar ${movimiento.tipo === "ENTRADA" ? "entrada" : "salida"} de ${formatMonto(movimiento.monto)}`}
+                        onClick={() => abrirEdicion(movimiento)}
+                      >
+                        <Icono>
+                          <path d="M9.2 3.2 12.8 6.8 5.6 14H2v-3.6L9.2 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                          <path d="m8 4.4 3.6 3.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                        </Icono>
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-texto"
+                        onClick={() => quitar(movimiento.id)}
+                        disabled={eliminandoId === movimiento.id}
+                      >
+                        {eliminandoId === movimiento.id ? "…" : "Eliminar"}
+                      </button>
+                    </div>
                   </li>
                 );
               })
@@ -527,15 +614,29 @@ export default function App() {
                           <span className="estado">Completado</span>
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="boton-texto"
-                            onClick={() => quitar(movimiento.id)}
-                            disabled={eliminandoId === movimiento.id}
-                            aria-label={`Eliminar ${entrada ? "entrada" : "salida"} de ${formatMonto(movimiento.monto)}`}
-                          >
-                            {eliminandoId === movimiento.id ? "…" : "Eliminar"}
-                          </button>
+                          <div className="acciones-fila">
+                            <button
+                              type="button"
+                              className="boton-icono"
+                              title="Editar movimiento"
+                              aria-label={`Editar ${entrada ? "entrada" : "salida"} de ${formatMonto(movimiento.monto)}`}
+                              onClick={() => abrirEdicion(movimiento)}
+                            >
+                              <Icono>
+                                <path d="M9.2 3.2 12.8 6.8 5.6 14H2v-3.6L9.2 3.2Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                                <path d="m8 4.4 3.6 3.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                              </Icono>
+                            </button>
+                            <button
+                              type="button"
+                              className="boton-texto"
+                              onClick={() => quitar(movimiento.id)}
+                              disabled={eliminandoId === movimiento.id}
+                              aria-label={`Eliminar ${entrada ? "entrada" : "salida"} de ${formatMonto(movimiento.monto)}`}
+                            >
+                              {eliminandoId === movimiento.id ? "…" : "Eliminar"}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -546,6 +647,150 @@ export default function App() {
           </div>
         </section>
       </div>
+
+      {editando ? (
+        <div
+          className="modal-fondo"
+          onClick={() => {
+            if (!guardandoEdicion) {
+              setEditando(null);
+              setErrorEdicion("");
+            }
+          }}
+        >
+          <form
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-edicion"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={guardarEdicion}
+          >
+            <h2 id="titulo-edicion">Editar movimiento</h2>
+            <div className="formulario">
+              <div className="campo-tipo">
+                <span id="etiqueta-tipo-edicion">Tipo</span>
+                <div className="tipos" role="group" aria-labelledby="etiqueta-tipo-edicion">
+                  <button
+                    type="button"
+                    className={editando.tipo === "ENTRADA" ? "tipo tipo-entrada" : "tipo"}
+                    aria-pressed={editando.tipo === "ENTRADA"}
+                    onClick={() => actualizarEdicion("tipo", "ENTRADA")}
+                  >
+                    Entrada
+                  </button>
+                  <button
+                    type="button"
+                    className={editando.tipo === "SALIDA" ? "tipo tipo-salida" : "tipo"}
+                    aria-pressed={editando.tipo === "SALIDA"}
+                    onClick={() => actualizarEdicion("tipo", "SALIDA")}
+                  >
+                    Salida
+                  </button>
+                </div>
+              </div>
+
+              <label className="campo">
+                <span>Categoría</span>
+                <select value={editando.categoria} onChange={(event) => actualizarEdicion("categoria", event.target.value)}>
+                  {(categorias.includes(editando.categoria) ? categorias : [editando.categoria, ...categorias]).map((categoria) => (
+                    <option key={categoria} value={categoria}>
+                      {categoria}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="campo">
+                <span>Detalle</span>
+                <input
+                  value={editando.detalle}
+                  onChange={(event) => actualizarEdicion("detalle", event.target.value)}
+                  maxLength={500}
+                />
+              </label>
+
+              <label className="campo">
+                <span>Cliente / vehículo</span>
+                <input
+                  value={editando.cliente_vehiculo}
+                  onChange={(event) => actualizarEdicion("cliente_vehiculo", event.target.value)}
+                  maxLength={200}
+                />
+              </label>
+
+              <label className="campo">
+                <span>Medio de pago</span>
+                <select value={editando.medio_pago} onChange={(event) => actualizarEdicion("medio_pago", event.target.value)}>
+                  {(mediosPago.includes(editando.medio_pago) ? mediosPago : [editando.medio_pago, ...mediosPago]).map((medio) => (
+                    <option key={medio} value={medio}>
+                      {medio}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="campo">
+                <span>Monto</span>
+                <input
+                  value={editando.monto}
+                  onChange={(event) => actualizarEdicion("monto", event.target.value)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  required
+                />
+              </label>
+
+              <div className="fila-doble">
+                <label className="campo">
+                  <span>Fecha</span>
+                  <input
+                    type="date"
+                    value={editando.fecha}
+                    max="9999-12-31"
+                    onChange={(event) => {
+                      if (event.target.value) actualizarEdicion("fecha", event.target.value);
+                    }}
+                    required
+                  />
+                </label>
+                <label className="campo">
+                  <span>Hora</span>
+                  <input
+                    type="time"
+                    value={editando.hora}
+                    onChange={(event) => actualizarEdicion("hora", event.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+
+              {errorEdicion ? (
+                <p className="aviso aviso-form" role="alert">
+                  {errorEdicion}
+                </p>
+              ) : null}
+
+              <div className="modal-acciones">
+                <button
+                  type="button"
+                  className="boton-linea"
+                  onClick={() => {
+                    setEditando(null);
+                    setErrorEdicion("");
+                  }}
+                  disabled={guardandoEdicion}
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="boton-registrar" disabled={guardandoEdicion}>
+                  {guardandoEdicion ? "Guardando…" : "Guardar cambios"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }

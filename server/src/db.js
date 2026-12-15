@@ -96,7 +96,8 @@ export function crearMovimiento(data) {
 }
 
 export function actualizarMovimiento(id, data) {
-  const result = stmtActualizar.run(
+  if (!stmtPorId.get(id)) return null;
+  stmtActualizar.run(
     data.fecha,
     data.hora,
     data.tipo,
@@ -107,7 +108,6 @@ export function actualizarMovimiento(id, data) {
     data.monto,
     id,
   );
-  if (result.changes === 0) return null;
   return mapRow(stmtPorId.get(id));
 }
 
